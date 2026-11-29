@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { ScanDemo } from "./ScanMotion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -984,9 +985,7 @@ function StartPanel({
   if (phone) {
     return (
       <div className="rounded-3xl border-2 border-dashed border-border bg-card p-8 text-center" data-testid="scan-start">
-        <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <Camera className="h-7 w-7" aria-hidden />
-        </span>
+        <ScanDemo className="mb-3" />
         <p className="mb-4 text-sm text-muted-foreground">Lay the page flat in good light, then take a photo of it.</p>
         {buttons}
         {fine}

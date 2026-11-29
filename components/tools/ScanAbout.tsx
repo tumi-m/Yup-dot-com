@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
 import { LIMITS, formatLimitBytes } from "@/lib/limits";
+import { Reveal } from "@/components/motion/primitives";
+import { ScanSteps } from "./ScanMotion";
 
 /** Server-rendered copy under Scan to PDF: how it works and questions. */
 const STEPS: [string, string][] = [
@@ -55,25 +57,20 @@ export async function ScanAbout() {
         <h2 id="scan-about" className="text-2xl font-bold tracking-tight text-foreground">
           Scan paper to PDF with your phone
         </h2>
-        <ol className="mt-4 grid gap-3 sm:grid-cols-3">
-          {STEPS.map(([title, body], i) => (
-            <li key={title} className="rounded-2xl border border-border bg-card p-4">
-              <span className="text-xs font-semibold text-primary">{i + 1}</span>
-              <p className="mt-1 font-semibold text-foreground">{title}</p>
-              <p className="mt-1">{body}</p>
-            </li>
-          ))}
-        </ol>
+        <ScanSteps steps={STEPS} />
       </div>
 
       <div>
         <h2 className="text-lg font-semibold text-foreground">Questions</h2>
-        <dl className="mt-3 space-y-4">
+        <dl className="mt-3 space-y-2.5">
           {all.map((f) => (
-            <div key={f.q}>
-              <dt className="font-semibold text-foreground">{f.q}</dt>
-              <dd className="mt-1">{f.a}</dd>
-            </div>
+            <Reveal key={f.q} className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3.5 transition-colors duration-200 hover:border-primary/30">
+              <dt className="flex items-start gap-2.5 font-semibold text-foreground">
+                <span aria-hidden className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                {f.q}
+              </dt>
+              <dd className="mt-1 pl-4">{f.a}</dd>
+            </Reveal>
           ))}
         </dl>
       </div>
