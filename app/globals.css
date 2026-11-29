@@ -3,25 +3,26 @@
 @tailwind utilities;
 
 @layer base {
+  /* Set from the palette in lib/palette.ts. */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --background: 43 23% 94%; /* paper-50 */
+    --foreground: 40 5% 12%; /* graphite-900 */
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 262 83% 58%;
+    --card-foreground: 40 5% 12%; /* graphite-900 */
+    --primary: 232 62% 52%; /* indigo-600 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 264 30% 96%;
-    --secondary-foreground: 263 40% 18%;
-    --muted: 264 20% 96%;
-    --muted-foreground: 263 14% 38%;
-    --accent: 262 83% 96%;
-    --accent-foreground: 262 70% 42%;
-    --destructive: 0 72% 44%;
+    --secondary: 43 16% 92%; /* paper-100 */
+    --secondary-foreground: 40 3% 23%; /* graphite-800 */
+    --muted: 43 16% 92%; /* paper-100 */
+    --muted-foreground: 216 6% 33%; /* slate-700 */
+    --accent: 224 93% 95%; /* indigo-100 */
+    --accent-foreground: 231 55% 44%; /* indigo-700 */
+    --destructive: 0 53% 50%; /* crimson-600 */
     --destructive-foreground: 0 0% 100%;
-    --border: 263 25% 91%;
+    --border: 42 15% 83%; /* stone-200 */
     /* Form field edges: 3:1 against the page and cards (WCAG 1.4.11). */
-    --input: 263 12% 56%;
-    --ring: 262 83% 58%;
+    --input: 44 4% 52%; /* stone-500 */
+    --ring: 232 62% 52%; /* indigo-600 */
     --radius: 0.75rem;
   }
 
@@ -123,7 +124,7 @@
   width: 250%;
   aspect-ratio: 1;
   translate: -50% -50%;
-  background: conic-gradient(hsl(var(--primary)), #e879f9, #fbbf24, hsl(var(--primary)));
+  background: conic-gradient(hsl(var(--primary)), #EC7E65, #E0A23A, hsl(var(--primary)));
 }
 @media (prefers-reduced-motion: no-preference) {
   .pricing-ring::before {

@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { tailwindColors } from "./lib/palette";
 import { DUR, EASE_IN, EASE_IN_OUT, EASE_OUT, PROGRESS_T, cssEase, cssMs } from "./components/motion/tokens";
 
 // The CSS half of the motion system mirrors components/motion/tokens.ts.
@@ -23,6 +24,7 @@ const config: Config = {
     },
     extend: {
       colors: {
+        ...tailwindColors(),
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

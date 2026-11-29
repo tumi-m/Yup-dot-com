@@ -302,7 +302,7 @@ export function SparkleBurst({ count = 10, delay = 0.05 }: { count?: number; del
             key={i}
             className="absolute left-1/2 top-1/2 h-2 w-2 rounded-full"
             style={{
-              background: i % 3 === 0 ? "#fbbf24" : i % 3 === 1 ? "hsl(var(--primary))" : "#f472b6",
+              background: i % 3 === 0 ? "#E0A23A" : i % 3 === 1 ? "hsl(var(--primary))" : "#EC7E65",
             }}
             initial={{ x: 0, y: 0, scale: 0, opacity: 1 }}
             animate={{

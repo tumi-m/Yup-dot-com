@@ -15,19 +15,19 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
           alignItems: "center",
           justifyContent: "center",
           fontFamily: "system-ui, sans-serif",
-          color: "#111827",
-          background: "linear-gradient(to bottom, #f1ebfe, #ffffff)",
+          color: "#1F1E1C",
+          background: "linear-gradient(to bottom, #F3F1EC, #ffffff)",
         }}
       >
         <title>A spell misfired | PDF Wizard</title>
         <main style={{ textAlign: "center", padding: 24 }}>
-          <svg viewBox="0 0 24 24" width="72" height="72" aria-hidden="true" style={{ color: "#7c3aed" }}>
+          <svg viewBox="0 0 24 24" width="72" height="72" aria-hidden="true" style={{ color: "#3A4FD1" }}>
             <path d="M3 19.5c0-1 4-2 9-2s9 1 9 2-4 2-9 2-9-1-9-2Z" fill="currentColor" opacity="0.35" />
             <path
               d="M12 2.2c.5 0 .8.3 1 .8l5.4 14.4c.2.5-.2 1-.8 1.1-1.4.3-3.4.5-5.6.5s-4.2-.2-5.6-.5c-.6-.1-1-.6-.8-1.1L11 3c.2-.5.5-.8 1-.8Z"
               fill="currentColor"
             />
-            <path d="M12 7.4l.7 1.6 1.7.2-1.3 1.2.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.2 1.7-.2.7-1.6Z" fill="#fde047" />
+            <path d="M12 7.4l.7 1.6 1.7.2-1.3 1.2.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.2 1.7-.2.7-1.6Z" fill="#FCD090" />
           </svg>
           <h1 style={{ fontSize: 30, fontWeight: 800, margin: "24px 0 32px" }}>A spell misfired</h1>
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
@@ -39,7 +39,7 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
                 padding: "0 24px",
                 borderRadius: 10,
                 border: "none",
-                background: "#7c3aed",
+                background: "#3A4FD1",
                 color: "#fff",
                 fontSize: 16,
                 fontWeight: 600,
@@ -56,9 +56,9 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
                 height: 44,
                 padding: "0 24px",
                 borderRadius: 10,
-                border: "1px solid #e4dff0",
+                border: "1px solid #DAD6CD",
                 background: "#fff",
-                color: "#111827",
+                color: "#1F1E1C",
                 fontSize: 16,
                 fontWeight: 600,
                 display: "inline-flex",

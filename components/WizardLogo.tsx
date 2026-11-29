@@ -26,7 +26,7 @@ export function WizardHat({ className }: { className?: string }) {
       {/* star on the hat */}
       <path
         d="M12 7.4l.7 1.6 1.7.2-1.3 1.2.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.2 1.7-.2.7-1.6Z"
-        fill="#fde047"
+        fill="#FCD090"
       />
     </svg>
   );

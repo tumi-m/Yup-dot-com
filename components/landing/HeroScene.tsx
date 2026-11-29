@@ -51,14 +51,14 @@ const STARS = Array.from({ length: 12 }, () => ({
 }));
 
 const ORBIT = [
-  { icon: Combine, tint: "#8b5cf6" },
-  { icon: Minimize2, tint: "#10b981" },
-  { icon: Lock, tint: "#ef4444" },
-  { icon: ScanText, tint: "#6366f1" },
-  { icon: FileText, tint: "#3b82f6" },
-  { icon: Signature, tint: "#06b6d4" },
-  { icon: Scissors, tint: "#d946ef" },
-  { icon: Sheet, tint: "#22c55e" },
+  { icon: Combine, tint: "#5B78FA" },
+  { icon: Minimize2, tint: "#6E8A6A" },
+  { icon: Lock, tint: "#D95450" },
+  { icon: ScanText, tint: "#5B78FA" },
+  { icon: FileText, tint: "#4C93C9" },
+  { icon: Signature, tint: "#6BA8D9" },
+  { icon: Scissors, tint: "#E2664B" },
+  { icon: Sheet, tint: "#90AA8D" },
 ];
 const ORBIT_START = Math.PI / 8;
 
@@ -143,17 +143,17 @@ export function WizardHatArt({ className = "h-full w-full" }: { className?: stri
     <svg viewBox="0 0 200 200" className={className} aria-hidden>
       <defs>
         <linearGradient id="hat" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a78bfa" />
-          <stop offset="0.55" stopColor="#7c3aed" />
-          <stop offset="1" stopColor="#4c1d95" />
+          <stop offset="0" stopColor="#7E9AFF" />
+          <stop offset="0.55" stopColor="#3A4FD1" />
+          <stop offset="1" stopColor="#3245AC" />
         </linearGradient>
         <linearGradient id="brim" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6d28d9" />
-          <stop offset="1" stopColor="#3b0764" />
+          <stop offset="0" stopColor="#3245AC" />
+          <stop offset="1" stopColor="#10175F" />
         </linearGradient>
         <radialGradient id="glow">
-          <stop offset="0" stopColor="#fde68a" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#fde68a" stopOpacity="0" />
+          <stop offset="0" stopColor="#FCD090" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#FCD090" stopOpacity="0" />
         </radialGradient>
       </defs>
       <ellipse cx="100" cy="160" rx="84" ry="18" fill="url(#brim)" />
@@ -162,12 +162,12 @@ export function WizardHatArt({ className = "h-full w-full" }: { className?: stri
         d="M52 158 C 70 110, 84 70, 96 40 C 102 26, 112 18, 130 22 C 120 26, 114 34, 112 46 C 118 84, 132 120, 148 158 Z"
         fill="url(#hat)"
       />
-      <path d="M58 146 C 86 152, 116 152, 144 146 L 148 158 C 116 164, 84 164, 52 158 Z" fill="#fbbf24" opacity="0.9" />
+      <path d="M58 146 C 86 152, 116 152, 144 146 L 148 158 C 116 164, 84 164, 52 158 Z" fill="#E0A23A" opacity="0.9" />
       <circle cx="104" cy="96" r="26" fill="url(#glow)" />
-      <path d="M104 80l5 11 12 1.4-9 8.2 2.6 11.8-10.6-6.2-10.6 6.2 2.6-11.8-9-8.2 12-1.4z" fill="#fde047" />
-      <circle cx="82" cy="126" r="3" fill="#fde68a" />
-      <circle cx="126" cy="112" r="2.2" fill="#fde68a" />
-      <circle cx="92" cy="70" r="1.8" fill="#fde68a" />
+      <path d="M104 80l5 11 12 1.4-9 8.2 2.6 11.8-10.6-6.2-10.6 6.2 2.6-11.8-9-8.2 12-1.4z" fill="#FCD090" />
+      <circle cx="82" cy="126" r="3" fill="#FCD090" />
+      <circle cx="126" cy="112" r="2.2" fill="#FCD090" />
+      <circle cx="92" cy="70" r="1.8" fill="#FCD090" />
     </svg>
   );
 }

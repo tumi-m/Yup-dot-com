@@ -16,7 +16,7 @@ import { RotatingWord } from "./RotatingWord";
 // position (0%) reads violet → fuchsia → amber. Deep stops keep every part
 // of the word at 3.5:1 or more on the lavender hero.
 const GRADIENT_WORD =
-  "bg-[linear-gradient(90deg,#7c3aed,#c026d3,#b45309,#c026d3,#7c3aed)] bg-[length:200%_100%] bg-clip-text text-transparent motion-safe:animate-shimmer";
+  "bg-[linear-gradient(90deg,#3A4FD1,#B1432C,#906102,#B1432C,#3A4FD1)] bg-[length:200%_100%] bg-clip-text text-transparent motion-safe:animate-shimmer";
 
 const LINE_1 = "Cast spells on";
 
