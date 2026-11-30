@@ -420,7 +420,8 @@ function Content({
             value={ann.text}
             // A burst of typing is one undo step of its own.
             onChange={(e) => onCommit({ ...ann, text: e.target.value }, true)}
-            onPointerDown={(e) => selected && e.stopPropagation()}
+            // With a drawing tool chosen, a drag may start over the text.
+            onPointerDown={(e) => selected && interactive && e.stopPropagation()}
             onKeyDown={leave}
             readOnly={!interactive}
             // Reached through the note itself (Enter), so it isn't a second Tab stop.
@@ -611,7 +612,8 @@ function TextBody({
         const needed = Math.ceil(e.target.scrollHeight / k / scale);
         onCommit({ ...ann, text: e.target.value, height: Math.max(ann.height, needed) }, true);
       }}
-      onPointerDown={(e) => selected && e.stopPropagation()}
+      // With a drawing tool chosen, a drag may start over the text.
+      onPointerDown={(e) => selected && interactive && e.stopPropagation()}
       onKeyDown={onKeyDown}
       readOnly={!interactive}
       // Reached through the text box itself (Enter), so it isn't a second Tab stop.
