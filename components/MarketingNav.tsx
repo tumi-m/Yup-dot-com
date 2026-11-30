@@ -11,6 +11,7 @@ import { DUR, EASE_IN, EASE_OUT, SPRING_LAYOUT, STAGGER } from "@/components/mot
 import { isNavActive } from "@/components/nav-utils";
 import { useLoginHref } from "@/components/LoginLink";
 import { cn } from "@/lib/utils";
+import { QuickFind, QuickFindButton } from "@/components/QuickFind";
 
 export interface NavLink {
   href: string;
@@ -133,8 +134,13 @@ export function NavShell({
             })}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">{actions}</div>
+          <div className="hidden items-center gap-2 md:flex">
+            <QuickFindButton className="mr-1" />
+            {actions}
+          </div>
 
+          <div className="flex items-center gap-1 md:hidden">
+          <QuickFindButton compact />
           <button
             ref={menuButton}
             type="button"
@@ -159,8 +165,10 @@ export function NavShell({
               </AnimatePresence>
             </span>
           </button>
+          </div>
         </div>
       </header>
+      <QuickFind />
 
       {/* A sibling of the header: its backdrop-filter would trap a fixed child. */}
       <AnimatePresence>
