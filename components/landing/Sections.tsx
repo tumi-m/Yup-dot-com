@@ -1,5 +1,6 @@
 "use client";
 
+import { LiquidOrbs } from "@/components/motion/LiquidBackdrop";
 import Link from "next/link";
 import { LayoutGroup, motion } from "motion/react";
 import { ArrowRight, Sparkles } from "lucide-react";
@@ -115,12 +116,15 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
 
 export function FinalCta() {
   return (
-    <section className="relative overflow-hidden border-t border-border bg-gradient-to-b from-primary/10 to-background py-28 text-center">
+    <section className="relative overflow-hidden border-t border-border/60 bg-gradient-to-b from-primary/10 to-transparent py-28 text-center">
       <Starfield />
+      <LiquidOrbs />
       <div className="container relative">
         <Reveal>
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-2xl shadow-primary/40 transition-transform duration-200 ease-out hover:-rotate-6 hover:scale-105 hover:duration-150 motion-reduce:transform-none">
+          <div className="mx-auto mb-6 w-16 motion-safe:animate-bob">
+          <div className="btn-liquid flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-2xl shadow-primary/40 transition-transform duration-200 ease-out hover:-rotate-6 hover:scale-105 hover:duration-150 motion-reduce:transform-none">
             <WizardHat className="h-8 w-8" />
+          </div>
           </div>
           <h2 className="text-balance text-4xl font-extrabold tracking-tight sm:text-5xl">
             Ready to work some magic?

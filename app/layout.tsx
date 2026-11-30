@@ -7,6 +7,7 @@ import { siteUrl } from "@/lib/site";
 import { GA_ID, consentBootstrapScript } from "@/lib/analytics";
 import "@/lib/server-secrets";
 import { MotionProvider } from "@/components/motion/primitives";
+import { LiquidBackdrop } from "@/components/motion/LiquidBackdrop";
 import { SkipLink } from "@/components/SkipLink";
 import { Analytics } from "@/components/analytics/Analytics";
 import { REDEEM_FRAGMENT_SCRIPT } from "@/lib/tester-access";
@@ -74,6 +75,7 @@ export default async function RootLayout({
             {consentBootstrapScript()}
           </Script>
         )}
+        <LiquidBackdrop />
         <SkipLink />
         {GA_ID && <Analytics gaId={GA_ID} />}
         <MotionProvider>{children}</MotionProvider>

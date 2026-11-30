@@ -13,7 +13,7 @@ const buttonVariants = cva(
       variant: {
         // Filled buttons get a border in high contrast only, where their
         // fill is dropped, so they still look like buttons there.
-        default: "forced-colors:border bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "btn-liquid forced-colors:border bg-primary text-primary-foreground hover:bg-primary/90",
         secondary:
           "forced-colors:border bg-secondary text-secondary-foreground hover:bg-secondary/80",
         outline:

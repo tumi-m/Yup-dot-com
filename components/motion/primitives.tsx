@@ -22,6 +22,7 @@ import {
   SHAKE_T,
   SHAKE_X,
   SPRING_POP,
+  STAGGER_FLOW,
   STAGGER_HERO,
   SUCCESS,
   staggerDelay,
@@ -82,7 +83,7 @@ function observeReveal(el: Element, onShow: (order: number) => void) {
 }
 
 /**
- * Fades and lifts content in, once, when it scrolls into view. Server HTML is
+ * Drifts content up out of a soft blur, once, when it scrolls into view. Server HTML is
  * never hidden: only content still below the fold at hydration is held back,
  * so nothing is invisible without JS or before hydration. Items that enter
  * together stagger.
@@ -104,7 +105,7 @@ export function Reveal({
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     el.dataset.reveal = "pending";
     return observeReveal(el, (order) => {
-      el.style.setProperty("--reveal-delay", `${staggerDelay(order)}s`);
+      el.style.setProperty("--reveal-delay", `${staggerDelay(order, STAGGER_FLOW, 5)}s`);
       el.dataset.reveal = "shown";
     });
   }, []);

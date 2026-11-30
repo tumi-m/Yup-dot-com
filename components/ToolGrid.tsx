@@ -27,7 +27,7 @@ function ToolCard({ tool }: { tool: ToolMeta }) {
       href={`/tools/${tool.slug}`}
       className="group/link block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <SpotlightCard className="h-full rounded-2xl border border-border bg-card p-4 hover:border-primary/40 sm:p-5">
+      <SpotlightCard className="h-full glass-card rounded-2xl p-4 hover:border-primary/40 sm:p-5">
         <div className="relative flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
           <div
             className={cn(

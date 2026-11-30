@@ -32,19 +32,23 @@ export const DUR = {
   slow: 0.4,
   /** Homepage first-paint choreography only. */
   hero: 0.6,
+  /** Content drifting into view as the page scrolls, and other unhurried, ambient moves. */
+  flow: 0.9,
 } as const;
 
 /** Fast in, soft landing. Every entrance. */
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+/** A long, soft landing: scroll reveals, sheens and page-level drifts. */
+export const EASE_FLOW = [0.16, 1, 0.3, 1] as const;
 /** Gentle start, quick departure. Every exit. */
 export const EASE_IN = [0.4, 0, 1, 1] as const;
 /** On-screen moves between two states: progress fill, height, indicators. */
 export const EASE_IN_OUT = [0.65, 0, 0.35, 1] as const;
 
 /** Press, hover and drag response. No overshoot. */
-export const SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
+export const SPRING = { type: "spring", stiffness: 260, damping: 26 } as const;
 /** Shared-layout pills, indicators and list reflow. */
-export const SPRING_LAYOUT = { type: "spring", stiffness: 500, damping: 40 } as const;
+export const SPRING_LAYOUT = { type: "spring", stiffness: 320, damping: 34 } as const;
 /**
  * About 8% overshoot. Only the success badge, a file tile taking a drop and
  * the chosen-branch icon; nothing else in the UI overshoots.
@@ -53,6 +57,8 @@ export const SPRING_POP = { type: "spring", stiffness: 420, damping: 22 } as con
 /** The hero illustration following the cursor: slow and soft. */
 export const SPRING_TILT = { stiffness: 60, damping: 18 } as const;
 
+/** Delay between items that scroll into view together. */
+export const STAGGER_FLOW = 0.09;
 /** Delay between siblings in a list entrance. */
 export const STAGGER = 0.03;
 /** Items past this index enter together, so a list never trickles (≤ 0.24s). */

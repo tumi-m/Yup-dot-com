@@ -26,7 +26,7 @@ const BOTTOM_LINKS = [
  */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-background">
+    <footer className="glass-bar relative border-t">
       <div className="container py-10 md:py-14">
         <div className="grid gap-8 md:grid-cols-4 xl:grid-cols-[1.2fr_repeat(7,1fr)]">
           <div>

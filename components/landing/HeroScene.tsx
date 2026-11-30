@@ -130,9 +130,9 @@ export function Aurora() {
   const ref = useAmbient<HTMLDivElement>();
   return (
     <div ref={ref} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-56 -top-56 h-[760px] w-[760px] rounded-full bg-[radial-gradient(closest-side,rgb(139_92_246/0.28),transparent)] motion-safe:animate-aurora-1" />
-      <div className="absolute -right-48 -top-6 h-[680px] w-[680px] rounded-full bg-[radial-gradient(closest-side,rgb(217_70_239/0.22),transparent)] motion-safe:animate-aurora-2" />
-      <div className="absolute bottom-[-280px] left-1/3 h-[620px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgb(251_191_36/0.18),transparent)] motion-safe:animate-aurora-3" />
+      <div className="absolute -left-56 -top-56 h-[760px] w-[760px] rounded-full bg-[radial-gradient(closest-side,rgb(91_120_250/0.30),transparent)] motion-safe:animate-aurora-1" />
+      <div className="absolute -right-48 -top-6 h-[680px] w-[680px] rounded-full bg-[radial-gradient(closest-side,rgb(236_126_101/0.22),transparent)] motion-safe:animate-aurora-2" />
+      <div className="absolute bottom-[-280px] left-1/3 h-[620px] w-[620px] rounded-full bg-[radial-gradient(closest-side,rgb(224_162_58/0.20),transparent)] motion-safe:animate-aurora-3" />
     </div>
   );
 }

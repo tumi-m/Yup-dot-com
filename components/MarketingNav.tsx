@@ -94,9 +94,9 @@ export function NavShell({
       <header
         ref={headerRef}
         className={cn(
-          "sticky top-0 z-40 w-full border-b transition-[background-color,border-color,box-shadow] duration-base ease-out",
+          "sticky top-0 z-40 w-full border-b transition-[background-color,border-color,box-shadow] duration-slow ease-out",
           scrolled || open
-            ? "border-border/70 bg-background/85 shadow-sm backdrop-blur-xl"
+            ? "glass-bar"
             : // At the top only the hero sky is beneath; blurring it every frame buys nothing.
             "border-transparent bg-background/40"
         )}

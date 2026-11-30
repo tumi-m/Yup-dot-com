@@ -64,7 +64,7 @@ export async function ScanAbout() {
         <h2 className="text-lg font-semibold text-foreground">Questions</h2>
         <dl className="mt-3 space-y-2.5">
           {all.map((f) => (
-            <Reveal key={f.q} className="rounded-2xl border border-border/70 bg-card/70 px-4 py-3.5 transition-colors duration-200 hover:border-primary/30">
+            <Reveal key={f.q} className="glass-card rounded-2xl px-4 py-3.5 hover:border-primary/30">
               <dt className="flex items-start gap-2.5 font-semibold text-foreground">
                 <span aria-hidden className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                 {f.q}

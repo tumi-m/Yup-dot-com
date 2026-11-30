@@ -1,11 +1,12 @@
 import type { Config } from "tailwindcss";
 import { tailwindColors } from "./lib/palette";
-import { DUR, EASE_IN, EASE_IN_OUT, EASE_OUT, PROGRESS_T, cssEase, cssMs } from "./components/motion/tokens";
+import { DUR, EASE_FLOW, EASE_IN, EASE_IN_OUT, EASE_OUT, PROGRESS_T, cssEase, cssMs } from "./components/motion/tokens";
 
 // The CSS half of the motion system mirrors components/motion/tokens.ts.
 const OUT = cssEase(EASE_OUT);
 const IN = cssEase(EASE_IN);
 const IN_OUT = cssEase(EASE_IN_OUT);
+const FLOW = cssEase(EASE_FLOW);
 /** About 10% overshoot: the playful pop of an icon landing. */
 const POP = "cubic-bezier(0.34, 1.3, 0.64, 1)";
 
@@ -92,8 +93,8 @@ const config: Config = {
         // Entrances. CSS rather than JS so server-rendered content paints
         // without waiting for hydration.
         rise: {
-          from: { opacity: "0", transform: "translateY(var(--rise, 12px))" },
-          to: { opacity: "1", transform: "none" },
+          from: { opacity: "0", transform: "translateY(var(--rise, 18px))", filter: "blur(6px)" },
+          to: { opacity: "1", transform: "none", filter: "blur(0)" },
         },
         // Transform only, rising out of an overflow mask. It starts with most
         // of each glyph already showing, so the text is painted (and counted
@@ -173,18 +174,18 @@ const config: Config = {
         "fade-in": `fade-in ${cssMs(DUR.base)} ${OUT}`,
         // First-paint entrances. "backwards" hides an element during its delay
         // and leaves no transform behind, so hover transforms still apply.
-        rise: `rise ${cssMs(DUR.slow)} ${OUT} backwards`,
-        "rise-mask": `rise-mask ${cssMs(DUR.hero)} ${OUT} backwards`,
-        "rise-soft": `rise-soft ${cssMs(DUR.slow)} ${OUT} backwards`,
+        rise: `rise ${cssMs(DUR.flow)} ${FLOW} backwards`,
+        "rise-mask": `rise-mask ${cssMs(DUR.flow)} ${FLOW} backwards`,
+        "rise-soft": `rise-soft ${cssMs(DUR.flow)} ${FLOW} backwards`,
         pop: `pop 0.45s ${POP} backwards`,
-        fade: `fade ${cssMs(DUR.slow)} ${OUT} backwards`,
+        fade: `fade ${cssMs(DUR.flow)} ${FLOW} backwards`,
         twinkle: "twinkle 3s ease-in-out infinite",
         "aurora-1": "aurora-1 18s ease-in-out infinite",
         "aurora-2": "aurora-2 22s ease-in-out infinite",
         "aurora-3": "aurora-3 26s ease-in-out infinite",
         "pulse-slow": "pulse-slow 5s ease-in-out infinite",
-        float: "float 6s ease-in-out infinite",
-        bob: "bob 4.5s ease-in-out infinite",
+        float: "float 9s ease-in-out infinite",
+        bob: "bob 6.5s ease-in-out infinite",
         typing: "typing 0.9s ease-in-out infinite",
         wobble: "wobble 3s ease-in-out infinite",
         // A working-state glyph: CSS, so it keeps turning while the page is busy.
@@ -206,6 +207,8 @@ const config: Config = {
           "--dur-fast": cssMs(DUR.fast),
           "--dur-base": cssMs(DUR.base),
           "--dur-slow": cssMs(DUR.slow),
+          "--dur-flow": cssMs(DUR.flow),
+          "--ease-flow": FLOW,
           "--ease-out": OUT,
           "--ease-in": IN,
           "--ease-in-out": IN_OUT,

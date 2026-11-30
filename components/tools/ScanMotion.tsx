@@ -121,7 +121,7 @@ export function ScanSteps({ steps }: { steps: [string, string][] }) {
             as="li"
             key={title}
             className={cn(
-              "group flex gap-4 rounded-2xl border border-border bg-card p-3 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 motion-reduce:transform-none sm:block sm:p-4",
+              "glass-card group flex gap-4 rounded-2xl p-3 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 motion-reduce:transform-none sm:block sm:p-4",
               `scan-step-${i + 1}`
             )}
           >
