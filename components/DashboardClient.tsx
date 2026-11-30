@@ -26,6 +26,7 @@ import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import { focusAfterRemove } from "@/components/list-focus";
 import type { DocumentRecord, PlanId } from "@/lib/types";
+import { YourTools } from "@/components/YourTools";
 
 const QUICK = ["merge-pdf", "compress-pdf", "pdf-to-word", "ocr-pdf", "protect-pdf", "chat-with-pdf", "split-pdf", "pdf-to-excel"];
 
@@ -322,6 +323,9 @@ export function DashboardClient({
       </Dialog>
 
       <UpgradeDialog open={upsell} onOpenChange={setUpsell} reason="file-size" tier={plan} returnTo="/dashboard" />
+
+      {/* The tools pinned or opened lately, from this browser. */}
+      <YourTools className="mt-14" />
 
       <section className="mt-14">
         <h2 className="mb-4 text-lg font-semibold">Tools</h2>
