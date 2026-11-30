@@ -15,6 +15,7 @@ import { InlineError } from "@/components/motion/primitives";
 import { UpgradeDialog } from "@/components/upsell/Upsell";
 import { ErrorHelp } from "./ErrorHelp";
 import { emptyMessage } from "./file-pick";
+import { ContinueEditing } from "@/components/ContinueEditing";
 
 /**
  * Opens a PDF in the editor with no account required.
@@ -178,6 +179,9 @@ export function EditorLaunch({ tier, mode }: { tier: Tier; mode?: "sign" | "text
         )}
       </AnimatePresence>
       <UpgradeDialog open={upsell} onOpenChange={setUpsell} reason="file-size" tier={tier} />
+      <div id="continue" className="scroll-mt-24">
+        <ContinueEditing className="pt-6" max={20} />
+      </div>
     </div>
   );
 }

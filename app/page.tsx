@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGrid } from "@/components/ToolGrid";
 import { Reveal } from "@/components/motion/primitives";
 import { AfterHero, FinalCta, Hero, HeroFlow } from "@/components/landing/Sections";
+import { PickUp } from "@/components/landing/PickUp";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import type { Tier } from "@/lib/limits";
@@ -34,6 +35,7 @@ export default async function HomePage() {
         <Hero isAuthed={!!user} tier={tier} />
 
         <AfterHero>
+        <PickUp />
         <section className="border-t border-border py-16 sm:py-24">
           <div className="container">
             <Reveal className="mx-auto max-w-xl text-center">
