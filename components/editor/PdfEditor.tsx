@@ -820,6 +820,9 @@ export function PdfEditor({
       return;
     }
     setTool(next);
+    // Phones: the properties sheet of the item selected before covers half the
+    // page the new tool is about to be used on.
+    if (next !== "select" && narrow()) setSelectedId(null);
     // Chosen with the keyboard: there is no pointer to place it with, so it
     // goes in the middle of the page, ready to move with the arrow keys.
     // Edit text has nothing to place: focus goes to the page's text.
