@@ -501,3 +501,54 @@
     background-image: none;
   }
 }
+
+/*
+ * Scrolling. Jumps within a page glide. Where animations can follow the
+ * scroll position (animation-timeline), a thread of colour along the top
+ * fills as the page is read, the colour behind the page slides at a slower
+ * rate than the content, the bubbles drift against the scroll, and the
+ * header's glass deepens. Elsewhere none of this shows.
+ */
+.scroll-thread {
+  display: none;
+  background: linear-gradient(90deg, #5B78FA, #EC7E65, #E0A23A);
+  border-radius: 0 9999px 9999px 0;
+  box-shadow: 0 0 12px hsl(var(--primary) / 0.5);
+}
+@keyframes scroll-thread {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes backdrop-parallax {
+  from { transform: translateY(12vh); }
+  to { transform: translateY(-12vh); }
+}
+@keyframes orbs-parallax {
+  from { transform: translateY(90px); }
+  to { transform: translateY(-90px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  @supports (animation-timeline: scroll()) {
+    .scroll-thread {
+      display: block;
+      animation: scroll-thread linear both;
+      animation-timeline: scroll(root);
+    }
+    .liquid-backdrop {
+      animation: backdrop-parallax linear both;
+      animation-timeline: scroll(root);
+    }
+    .liquid-orbs {
+      animation: orbs-parallax linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@media (forced-colors: active), print {
+  .scroll-thread {
+    display: none !important;
+  }
+}

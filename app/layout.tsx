@@ -59,7 +59,7 @@ export default async function RootLayout({
   // The Content-Security-Policy's nonce for this response (proxy.ts).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} data-scroll-behavior="smooth">
       <head>
         {/* First thing on every page: a tester link's code (/redeem#CODE)
             leaves the address bar before analytics or any other script can
