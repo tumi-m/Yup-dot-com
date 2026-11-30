@@ -1,4 +1,6 @@
 import {
+  LineCapStyle,
+  LineJoinStyle,
   PDFDocument,
   PDFField,
   PDFFont,
@@ -8,9 +10,16 @@ import {
   StandardFonts,
   concatTransformationMatrix,
   degrees,
+  lineTo,
+  moveTo,
   popGraphicsState,
   pushGraphicsState,
   rgb,
+  setLineCap,
+  setLineJoin,
+  setLineWidth,
+  setStrokingColor,
+  stroke,
   type PDFRef,
 } from "pdf-lib";
 import type { Annotation, TextEditAnnotation } from "@/lib/editor/types";
@@ -93,7 +102,7 @@ function hex(color: string) {
 /**
  * The standard fonts are WinAnsi-encoded (Latin-1 and ’ “ ” – — €) and throw
  * on characters they cannot represent, so replace those rather than failing
- * an export. Line breaks and spaces stay for wrapping.
+ * an export. Line breaks and spaces stay for wrapping; a tab is four spaces.
  */
 function safeText(text: string, font: PDFFont): string {
   const drawable = (ch: string) => {
@@ -104,9 +113,14 @@ function safeText(text: string, font: PDFFont): string {
       return false;
     }
   };
-  return Array.from(text, (ch) => (/\s/.test(ch) || drawable(ch) ? ch : "?")).join("");
+  const plain = text.replace(/\r\n?/g, "\n").replace(/\t/g, "    ");
+  return Array.from(plain, (ch) => (ch === "\n" || ch === " " ? ch : /\s/.test(ch) ? " " : drawable(ch) ? ch : "?")).join("");
 }
 
+/**
+ * Wraps as the editor's text box does: runs of spaces and a line's
+ * indentation are kept, and only the spaces a line breaks at are dropped.
+ */
 function wrapText(
   text: string,
   font: PDFFont,
@@ -114,19 +128,15 @@ function wrapText(
   maxWidth: number
 ): string[] {
   const lines: string[] = [];
-  const fits = (s: string) => font.widthOfTextAtSize(s, size) <= maxWidth;
+  const fits = (s: string) => font.widthOfTextAtSize(s.trimEnd(), size) <= maxWidth;
   for (const paragraph of safeText(text, font).split("\n")) {
-    if (!paragraph) {
-      lines.push("");
-      continue;
-    }
     let line = "";
-    for (const word of paragraph.split(/\s+/)) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (fits(candidate) || !line) {
-        line = candidate;
+    // Each word with the spaces after it; spaces that start a line on their own.
+    for (const word of paragraph.match(/\S+\s*|\s+/g) ?? [""]) {
+      if (!line || fits(line + word)) {
+        line += word;
       } else {
-        lines.push(line);
+        lines.push(line.trimEnd());
         line = word;
       }
       // A word wider than the box (a long link) breaks between letters, as
@@ -140,7 +150,7 @@ function wrapText(
         line = chars.join("");
       }
     }
-    if (line) lines.push(line);
+    lines.push(line.trimEnd());
   }
   return lines;
 }
@@ -281,16 +291,20 @@ export async function bakeAnnotations(
 
         case "draw": {
           if (ann.points.length < 2) break;
-          for (let i = 1; i < ann.points.length; i++) {
-            const a = ann.points[i - 1];
-            const b = ann.points[i];
-            page.drawLine({
-              start: { x: ann.x + a.x, y: ph - (ann.y + a.y) },
-              end: { x: ann.x + b.x, y: ph - (ann.y + b.y) },
-              thickness: ann.strokeWidth,
-              color: hex(ann.color),
-            });
-          }
+          // One path with round ends and corners, as the editor draws it:
+          // separate segments leave notches at every turn of a thick stroke.
+          const [first, ...rest] = ann.points;
+          page.pushOperators(
+            pushGraphicsState(),
+            setStrokingColor(hex(ann.color)),
+            setLineWidth(ann.strokeWidth),
+            setLineCap(LineCapStyle.Round),
+            setLineJoin(LineJoinStyle.Round),
+            moveTo(ann.x + first.x, ph - (ann.y + first.y)),
+            ...rest.map((p) => lineTo(ann.x + p.x, ph - (ann.y + p.y))),
+            stroke(),
+            popGraphicsState()
+          );
           break;
         }
 
@@ -385,12 +399,16 @@ export async function bakeAnnotations(
             break;
           }
 
+          // The editor draws the outline inside the box; pdf-lib centres it on
+          // the edge, so the saved shape would be a stroke width bigger.
+          const inset = Math.min(ann.strokeWidth, ann.width, ann.height) / 2;
+
           if (ann.shape === "rect") {
             page.drawRectangle({
-              x: ann.x,
-              y: bottom,
-              width: ann.width,
-              height: ann.height,
+              x: ann.x + inset,
+              y: bottom + inset,
+              width: ann.width - 2 * inset,
+              height: ann.height - 2 * inset,
               borderColor: stroke,
               borderWidth: ann.strokeWidth,
               color: fill,
@@ -404,8 +422,8 @@ export async function bakeAnnotations(
             page.drawEllipse({
               x: ann.x + ann.width / 2,
               y: bottom + ann.height / 2,
-              xScale: Math.max(1, ann.width / 2),
-              yScale: Math.max(1, ann.height / 2),
+              xScale: Math.max(0.5, ann.width / 2 - inset),
+              yScale: Math.max(0.5, ann.height / 2 - inset),
               borderColor: stroke,
               borderWidth: ann.strokeWidth,
               color: fill,
@@ -428,6 +446,8 @@ export async function bakeAnnotations(
             thickness: ann.strokeWidth,
             color: stroke,
             opacity: ann.opacity,
+            // Round ends, as the editor draws them.
+            lineCap: LineCapStyle.Round,
           });
 
           if (ann.shape === "arrow") {
@@ -443,6 +463,7 @@ export async function bakeAnnotations(
                 thickness: ann.strokeWidth,
                 color: stroke,
                 opacity: ann.opacity,
+                lineCap: LineCapStyle.Round,
               });
             }
           }
