@@ -368,7 +368,7 @@ function Content({
   };
   switch (ann.type) {
     case "text":
-      return <TextBody ann={ann} scale={scale} selected={selected} interactive={interactive} onChange={onChange} onKeyDown={leave} />;
+      return <TextBody ann={ann} scale={scale} selected={selected} interactive={interactive} onChange={onChange} onCommit={onCommit} onKeyDown={leave} />;
 
     case "edit":
       return <EditBody ann={ann} scale={scale} interactive={interactive} onCommit={onCommit} onDone={onDone} />;
@@ -418,7 +418,8 @@ function Content({
           </div>
           <textarea
             value={ann.text}
-            onChange={(e) => onChange({ ...ann, text: e.target.value })}
+            // A burst of typing is one undo step of its own.
+            onChange={(e) => onCommit({ ...ann, text: e.target.value }, true)}
             onPointerDown={(e) => selected && e.stopPropagation()}
             onKeyDown={leave}
             readOnly={!interactive}
@@ -561,6 +562,7 @@ function TextBody({
   selected,
   interactive,
   onChange,
+  onCommit,
   onKeyDown,
 }: {
   ann: Extract<Annotation, { type: "text" }>;
@@ -568,6 +570,8 @@ function TextBody({
   selected: boolean;
   interactive: boolean;
   onChange: (next: Annotation) => void;
+  /** Typing: a burst of it is one undo step of its own. */
+  onCommit: (next: Annotation, continuous?: boolean) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -605,7 +609,7 @@ function TextBody({
       onChange={(e) => {
         // Grow the box as lines wrap, so earlier lines don't scroll out of view.
         const needed = Math.ceil(e.target.scrollHeight / k / scale);
-        onChange({ ...ann, text: e.target.value, height: Math.max(ann.height, needed) });
+        onCommit({ ...ann, text: e.target.value, height: Math.max(ann.height, needed) }, true);
       }}
       onPointerDown={(e) => selected && e.stopPropagation()}
       onKeyDown={onKeyDown}
