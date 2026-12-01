@@ -117,6 +117,9 @@ function noAnswer(err: Error): boolean {
   return (err.name === "AuthRetryableFetchError" && !status) || /^(Failed to fetch|Load failed|NetworkError)/i.test(err.message);
 }
 
+/** Supabase no longer accepts the session: it ended, was revoked, or its token can't be renewed. */
+const SESSION_ENDED = new Set(["session_not_found", "session_expired", "bad_jwt", "no_authorization", "refresh_token_not_found", "refresh_token_already_used"]);
+
 const PASSWORD_RULE = `Use ${PASSWORD_HINT.charAt(0).toLowerCase()}${PASSWORD_HINT.slice(1)}`;
 
 /**
@@ -151,7 +154,7 @@ export function authFailure(err: unknown): string {
   if (code === "email_address_invalid" || (code === "validation_failed" && /email/i.test(err.message))) return "Enter a valid email address.";
   if (code === "signup_disabled" || code === "email_provider_disabled") return "New accounts can't be made right now. Try again later.";
   // The new password page after the session ended (signed out elsewhere, or it ran out).
-  if (err.name === "AuthSessionMissingError" || code === "session_not_found" || code === "session_expired") {
+  if (err.name === "AuthSessionMissingError" || SESSION_ENDED.has(code ?? "")) {
     return "You've been signed out. Log in again, or ask for a new link under Forgot password.";
   }
   return "Something went wrong. Try again.";

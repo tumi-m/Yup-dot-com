@@ -161,6 +161,14 @@ check("while a request runs: aria-disabled, a second press does nothing", busy.a
 const off = submitState({ configured: false, loading: false, captcha: false, token: null });
 check("without Supabase: disabled", off.disabled && off.blocked, off);
 
+// The new password page with a session Supabase turns away (a token it no
+// longer knows, or one that can't be renewed) said only "Something went wrong".
+{
+  const ended = (code: string, status: number) => Object.assign(new Error("invalid JWT"), { name: "AuthApiError", status, code });
+  const said = ["bad_jwt", "no_authorization", "refresh_token_not_found", "refresh_token_already_used", "session_not_found"].map((c) => authFailure(ended(c, 403)));
+  check("a session Supabase no longer accepts: log in again", said.every((m) => m === "You've been signed out. Log in again, or ask for a new link under Forgot password."), said);
+}
+
 // Signing up while logged in as someone else: the other account's session
 // was taken for the new account's, so the form went on to the next page
 // without a word about the confirmation email.
