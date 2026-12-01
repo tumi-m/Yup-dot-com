@@ -68,12 +68,29 @@ interface KeyLike {
   shiftKey: boolean;
 }
 
-/** Ctrl+K, or ⌘K on a Mac. Not with Alt or Shift, which other shortcuts use. */
-export function isQuickFindShortcut(e: KeyLike): boolean {
-  return e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+const APPLE = /mac|iphone|ipad|ipod/i;
+
+/**
+ * Ctrl+K, or ⌘K on a Mac. Not with Alt or Shift, which other shortcuts use.
+ * With the device's `platform` given, only its own: on a Mac Ctrl+K in a
+ * text box deletes to the end of the line, and stays that.
+ */
+export function isQuickFindShortcut(e: KeyLike, platform?: string): boolean {
+  if (e.key.toLowerCase() !== "k" || e.altKey || e.shiftKey) return false;
+  if (platform === undefined) return e.ctrlKey || e.metaKey;
+  return APPLE.test(platform) ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+}
+
+/**
+ * Whether the shortcut opens the search now. Not over another open dialog
+ * (a delete confirmation, the upgrade prompt): what is behind a dialog is
+ * out of reach until it closes.
+ */
+export function opensQuickFind(open: boolean, otherDialogOpen: boolean): boolean {
+  return open || !otherDialogOpen;
 }
 
 /** How the shortcut is written for this device. */
 export function shortcutLabel(platform: string): string {
-  return /mac|iphone|ipad|ipod/i.test(platform) ? "⌘K" : "Ctrl K";
+  return APPLE.test(platform) ? "⌘K" : "Ctrl K";
 }

@@ -1,6 +1,6 @@
 // The quick tool search (Ctrl+K or ⌘K): what it offers before anything is
 // typed, what typing finds, and how the keys move through it.
-import { flatTools, isQuickFindShortcut, MAX_RESULTS, moveActive, POPULAR, quickFindGroups, shortcutLabel } from "../components/quick-find.ts";
+import { flatTools, isQuickFindShortcut, MAX_RESULTS, moveActive, opensQuickFind, POPULAR, quickFindGroups, shortcutLabel } from "../components/quick-find.ts";
 import { EMPTY_MY_TOOLS } from "../lib/my-tools.ts";
 import { TOOLS, getTool } from "../lib/tools.tsx";
 
@@ -59,6 +59,17 @@ check("Ctrl+K opens", isQuickFindShortcut(key("k", { ctrlKey: true })));
 check("⌘K opens", isQuickFindShortcut(key("K", { metaKey: true })));
 check("plain K is typing", !isQuickFindShortcut(key("k")));
 check("Ctrl+Shift+K and Ctrl+Alt+K are left alone", !isQuickFindShortcut(key("k", { ctrlKey: true, shiftKey: true })) && !isQuickFindShortcut(key("k", { ctrlKey: true, altKey: true })));
+// On a Mac, Ctrl+K in a text box deletes to the end of the line: only ⌘K opens the search there.
+check("on a Mac ⌘K opens, Ctrl+K is left to the text box", isQuickFindShortcut(key("k", { metaKey: true }), "MacIntel") && !isQuickFindShortcut(key("k", { ctrlKey: true }), "MacIntel"));
+check("on Windows and Linux Ctrl+K opens, the Windows key with K doesn't", isQuickFindShortcut(key("k", { ctrlKey: true }), "Win32") && !isQuickFindShortcut(key("k", { metaKey: true }), "Linux x86_64"));
+check("the shortcut doesn't open the search over another dialog", !opensQuickFind(false, true) && opensQuickFind(false, false));
+check("…but still closes it when it is the one open", opensQuickFind(true, false) && opensQuickFind(true, true));
+{
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../components/QuickFind.tsx", import.meta.url), "utf8");
+  check("Enter while composing a word (IME) doesn't open a tool", /isComposing[^\n]*return;\s*if \(e\.key === "Enter"\)/.test(ui));
+  check("the panel fits a short screen: its height leaves out the gap above it", ui.includes("max-h-[min(36rem,calc(100dvh-max(1rem,12vh)-1rem))]"));
+}
 check("the label says ⌘K on a Mac or iPhone", shortcutLabel("MacIntel") === "⌘K" && shortcutLabel("iPhone") === "⌘K");
 check("…and Ctrl K elsewhere", shortcutLabel("Win32") === "Ctrl K" && shortcutLabel("Linux x86_64") === "Ctrl K");
 
