@@ -6,7 +6,7 @@ import {
   hasLiveSubscription, resolveAccess, summarize, type BillingRow,
 } from "../lib/billing.ts";
 import {
-  cardOffer, payOnceBlock, paymentOutcome, planStatus, showsMonthlyPrice, subscribeBlock, verifyDelay, waitForPayment, type PaymentOutcome,
+  cardOffer, freeCardIncluded, payOnceBlock, paymentOutcome, planStatus, showsMonthlyPrice, subscribeBlock, verifyDelay, waitForPayment, type PaymentOutcome,
 } from "../lib/billing-ui.ts";
 import type { PaidPlanId } from "../lib/plans.ts";
 
@@ -223,6 +223,17 @@ for (const v of [{ plan: undefined, billing: undefined }, viewer(row())]) {
   const owner = row({ subscription_plan: "team", subscription_status: "active", current_period_end: "2026-11-17T08:00:00Z" }, OWNER);
   const seat = viewer(row({ paystack_subscription_code: null }), [owner]);
   check("a Team seat costs its member nothing: no price", seat.billing.source === "team" && !showsMonthlyPrice(seat.billing));
+}
+
+// The Free card for someone who pays: "Start free" read as a way to switch
+// down, and only opened the dashboard. It says Free is part of their plan.
+{
+  const pro = viewer(sub("pro", "active"));
+  check("on Pro, the Free card says it is included", freeCardIncluded(pro.plan, pro.billing) === "Included in Pro");
+  const free = viewer(row({ paystack_subscription_code: null }));
+  check("on Free it is the current plan, and signed out it starts free", freeCardIncluded(free.plan, free.billing) === null && freeCardIncluded(undefined, undefined) === null);
+  const ended = viewer(sub("pro", "cancelled", "2026-10-01T08:00:00Z"));
+  check("a plan that has ended is Free again", freeCardIncluded(ended.plan, ended.billing) === null, ended.plan);
 }
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);

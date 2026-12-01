@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
 import { PLAN_LIST, formatBillingDate, formatPrice, isPaidPlan, prepaidPrice } from "@/lib/plans";
 import { displayPrice, type PriceDisplay } from "@/lib/currency";
-import { cardOffer, planOnCards } from "@/lib/billing-ui";
+import { cardOffer, freeCardIncluded, planOnCards } from "@/lib/billing-ui";
 import type { BillingSummary } from "@/lib/billing";
 import { startCheckout, useResetOnReturn, type CheckoutRequest } from "@/components/BillingClient";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,7 @@ export function PricingCards({
           // Tester access is free and ends by itself: it never makes a plan "current" here.
           const isCurrent = planOnCards(currentPlan, billing) === plan.id;
           const offer = isPaidPlan(plan.id) ? cardOffer(plan.id, currentPlan, billing) : null;
+          const inPaid = plan.id === "free" && isAuthed ? freeCardIncluded(currentPlan, billing) : null;
           return (
             // Transform only, so the prices paint at once. A page can hold the
             // cards back (--enter-after) until its heading has started rising.
@@ -131,7 +132,7 @@ export function PricingCards({
                   <Button
                     className="mt-8 h-11 shrink-0"
                     variant={plan.highlighted ? "default" : "outline"}
-                    disabled={isCurrent || offer?.main === "included" || loading !== null}
+                    disabled={isCurrent || offer?.main === "included" || !!inPaid || loading !== null}
                     onClick={() => choose(plan.id)}
                   >
                     {loading === `${plan.id}:subscription` && <Loader2 className="animate-spin" />}
@@ -140,7 +141,7 @@ export function PricingCards({
                       : offer?.main === "included" || (offer?.main === "subscribe" && offer.text)
                         ? offer.text
                         : plan.id === "free"
-                          ? "Start free"
+                          ? inPaid ?? "Start free"
                           : `Upgrade to ${plan.name}`}
                   </Button>
                 )}
