@@ -115,6 +115,8 @@ export async function loadMp3Converter(
   let nextId = 0;
   let onProgress: ((fraction: number) => void) | undefined;
   let disposed = false;
+  /** Set once the worker's script fails (it couldn't be fetched or started): nothing sent after that is ever answered. */
+  let broken: Error | null = null;
   /** ffmpeg's log lines, while something is listening. */
   let log: string[] | null = null;
 
@@ -146,11 +148,15 @@ export async function loadMp3Converter(
     if (type === "ERROR") p.reject(new Error(String(data)));
     else p.resolve(data);
   };
-  worker.onerror = (e) => failAll(new Error(e.message || "Audio converter failed to start."));
+  worker.onerror = (e) => {
+    broken = new Error(e.message || "Audio converter failed to start.");
+    failAll(broken);
+  };
 
   const send = <T>(type: string, data: unknown, transfer: Transferable[] = []) =>
     new Promise<T>((resolve, reject) => {
       if (disposed) return reject(new DOMException("Cancelled.", "AbortError"));
+      if (broken) return reject(broken);
       const id = nextId++;
       pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
       worker.postMessage({ id, type, data }, transfer);

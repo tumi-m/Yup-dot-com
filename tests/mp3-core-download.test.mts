@@ -101,6 +101,21 @@ const cancelled = await loadMp3Converter(stop.signal, (_f, received) => {
 check("cancel during the download stops it", cancelled === "AbortError" && got < FFMPEG_CORE_BYTES, { cancelled, got });
 check("and ends the worker", FakeWorker.all[0].terminated && !FakeWorker.all[0].sent.some((m) => m.type === "LOAD"));
 
+// The worker's script fails to load while the core is still downloading:
+// what's sent afterwards would never be answered, so it's refused there and then.
+serve = "slow";
+FakeWorker.all = [];
+{
+  const loading = loadMp3Converter().then(
+    () => "loaded",
+    (err: Error) => err.message
+  );
+  setTimeout(() => FakeWorker.all[0].onerror?.({ message: "" }), 20);
+  const outcome = await Promise.race([loading, new Promise<string>((r) => setTimeout(() => r("hung"), 4000))]);
+  check("a worker that fails to start ends the load with an error", outcome === "Audio converter failed to start.", outcome);
+  check("and is shut down", FakeWorker.all[0].terminated);
+}
+
 globalThis.fetch = realFetch;
 URL.revokeObjectURL = revoke;
 delete g.window;
