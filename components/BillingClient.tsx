@@ -29,6 +29,23 @@ function toLogin(): null {
   return null;
 }
 
+/**
+ * Back from Paystack, a browser can show this page as it was left (its
+ * back-forward cache): the button that sent it there still spinning, and
+ * every other one switched off. `reset` clears that when the page returns.
+ */
+export function useResetOnReturn(reset: () => void) {
+  const latest = useRef(reset);
+  latest.current = reset;
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) latest.current();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+}
+
 /** Sends the browser to Paystack checkout. Resolves with an error message on failure. */
 export async function startCheckout(body: CheckoutRequest): Promise<string | null> {
   trackBeginCheckout(body);
@@ -55,6 +72,7 @@ export function ManageBillingButton({ label = "Manage subscription", variant = "
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useResetOnReturn(() => setLoading(false));
 
   async function open() {
     if (loading) return;
@@ -88,6 +106,7 @@ export function ManageBillingButton({ label = "Manage subscription", variant = "
 export function ExtendButtons({ plan, display }: { plan: PaidPlanId; display?: PriceDisplay }) {
   const [loading, setLoading] = useState<1 | 12 | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useResetOnReturn(() => setLoading(null));
 
   async function extend(months: 1 | 12) {
     if (loading !== null) return;

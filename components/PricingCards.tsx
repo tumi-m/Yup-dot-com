@@ -8,7 +8,7 @@ import { PLAN_LIST, formatBillingDate, formatPrice, isPaidPlan, prepaidPrice } f
 import { displayPrice, type PriceDisplay } from "@/lib/currency";
 import { cardOffer, planOnCards } from "@/lib/billing-ui";
 import type { BillingSummary } from "@/lib/billing";
-import { startCheckout, type CheckoutRequest } from "@/components/BillingClient";
+import { startCheckout, useResetOnReturn, type CheckoutRequest } from "@/components/BillingClient";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence } from "motion/react";
 import { InlineError, STAGGER_HERO, staggerDelay, useAmbient } from "@/components/motion/primitives";
@@ -34,6 +34,7 @@ export function PricingCards({
   const [loading, setLoading] = useState<string | null>(null);
   /** A failed checkout, shown in the card whose button was pressed. */
   const [error, setError] = useState<{ plan: PlanId; message: string } | null>(null);
+  useResetOnReturn(() => setLoading(null));
   // The turning ring on the recommended plan stops while it is offscreen.
   const ring = useAmbient<HTMLDivElement>();
   // On tester access with nothing paid, Free is what comes once all of it
