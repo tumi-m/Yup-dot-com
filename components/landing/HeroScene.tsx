@@ -177,7 +177,7 @@ export function HatShadow({ className = "" }: { className?: string }) {
   return (
     <div
       aria-hidden
-      className={`pointer-events-none absolute bg-[radial-gradient(closest-side,rgb(124_58_237/0.35),transparent)] ${className}`}
+      className={`pointer-events-none absolute bg-[radial-gradient(closest-side,rgb(58_79_209/0.35),transparent)] ${className}`}
     />
   );
 }
