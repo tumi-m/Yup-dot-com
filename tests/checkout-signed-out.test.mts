@@ -28,6 +28,13 @@ check("other refusals are still said in the card", refused === "You already subs
 answer = { status: 200, body: { url: "https://checkout.paystack.com/abc" } };
 check("a checkout still opens", (await startCheckout({ plan: "team", mode: "subscription" })) === null && location.href === "https://checkout.paystack.com/abc");
 
+// Team seats had the same dead end: Add and Remove said "Log in first.".
+{
+  const { readFileSync } = await import("node:fs");
+  const ui = readFileSync(new URL("../components/BillingClient.tsx", import.meta.url), "utf8");
+  check("team seats: signed out goes to log in too", /fetch\("\/api\/billing\/team"[\s\S]{0,260}if \(res\.status === 401\) return void toLogin\(\);/.test(ui));
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);

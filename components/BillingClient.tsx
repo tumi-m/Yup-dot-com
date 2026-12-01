@@ -315,6 +315,8 @@ export function TeamSeats({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: value }),
       });
+      // Signed out since the page opened: log in, then back here.
+      if (res.status === 401) return void toLogin();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Couldn't update seats.");
       const next = (data.members as { email: string }[]).map((m) => m.email);
