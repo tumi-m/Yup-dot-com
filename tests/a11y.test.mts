@@ -170,6 +170,11 @@ function check(name: string, ok: boolean, extra?: unknown) {
   check("and on muted panels", ratio(token("input"), token("muted")) >= 3, ratio(token("input"), token("muted")));
   check("muted text has 4.5:1 on the page", ratio(token("muted-foreground"), token("background")) >= 4.5);
   check("the focus ring has 3:1 on the page", ratio(token("ring"), token("background")) >= 3);
+  // An error message is destructive text on a 10% tint of itself, over the page or a card.
+  const tint = (fg: number[], bg: number[]) => fg.map((c, i) => c * 0.1 + bg[i] * 0.9);
+  check("error text has 4.5:1 on its own tint, on the page and on cards", ["background", "card"].every((bg) => ratio(token("destructive"), tint(token("destructive"), token(bg))) >= 4.5), ratio(token("destructive"), tint(token("destructive"), token("background"))));
+  check("white text has 4.5:1 on the destructive and primary fills", ratio([1, 1, 1], token("destructive")) >= 4.5 && ratio([1, 1, 1], token("primary")) >= 4.5);
+  check("the scroll thread is empty until scrolling fills it", /\.scroll-thread \{[^}]*transform: scaleX\(0\)/.test(css));
   check("high contrast marks chosen pills, tabs and tools", /forced-colors: active[\s\S]*\[aria-pressed="true"\][\s\S]*\[role="tab"\]\[aria-selected="true"\]/.test(css));
   check("the cookie banner's room is kept below the page and focus", css.includes("var(--consent-space, 0px)"));
   const editor = readFileSync(new URL("../components/editor/PdfEditor.tsx", import.meta.url), "utf8");
