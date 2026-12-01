@@ -59,6 +59,16 @@ async function buf(file: File): Promise<Uint8Array> {
   return new Uint8Array(await file.arrayBuffer());
 }
 
+/** A PDF with no pages at all: there is nothing to split, turn or read. */
+const NO_PAGES_IN_FILE = "This PDF has no pages.";
+
+/** Reads a PDF's text and layout; one without a page is said so, not called a scan. */
+async function readDocument(file: File, ctx: ToolContext) {
+  const doc = await parseDocument(await buf(file), pageProgress(ctx), ctx.signal);
+  if (!doc.pageCount) throw new Error(NO_PAGES_IN_FILE);
+  return doc;
+}
+
 const RANGE = /^(\d+)\s*[-–]\s*(\d*)$/;
 
 /**
@@ -66,7 +76,9 @@ const RANGE = /^(\d+)\s*[-–]\s*(\d*)$/;
  * separate parts, except spaces next to a dash ("1 - 3" stays one range).
  */
 function rangeParts(input: string): string[] {
+  // Phone keyboards and word processors turn "-" into other dashes ("3—5", "3−5").
   return input
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
     .split(/[,;]|(?<![\s\-–])\s+(?![\s\-–])/)
     .map((part) => part.trim())
     .filter(Boolean);
@@ -171,6 +183,8 @@ export async function splitTool(
   // Read once: every part is copied out of the same document.
   const src = await openPdf(await buf(files[0]));
   const count = src.getPageCount();
+  // Else "every page" hands back an empty zip.
+  if (!count) throw new Error(NO_PAGES_IN_FILE);
   const base = files[0].name.replace(/\.pdf$/i, "");
 
   let groups: number[][];
@@ -374,6 +388,10 @@ export async function pdfToImagesTool(
   const quality = Number(opts.quality) || 0.92;
   const bytes = await buf(files[0]);
   const loaded = await loadForRender(bytes);
+  if (!loaded.numPages) {
+    loaded.destroy();
+    throw new Error(NO_PAGES_IN_FILE);
+  }
   const base = files[0].name.replace(/\.pdf$/i, "");
   const results: ToolFile[] = [];
   // Zero-pad to the page count so files sort in page order (…-099, …-100).
@@ -461,6 +479,8 @@ export async function rotateTool(
   const delta = Number(opts.angle) || 90;
   const doc = await openPdf(await buf(files[0]));
   const count = doc.getPageCount();
+  // Saving would add a blank page and call it the rotated file.
+  if (!count) throw new Error(NO_PAGES_IN_FILE);
   let chosen: Set<number> | null = null;
   if (opts.pages === "some") {
     const which = opts.which ?? "";
@@ -606,7 +626,7 @@ function requireText(out: string): string {
 
 /** PDF -> text, in correct reading order (handles multi-column layouts). */
 export async function pdfToTextTool(files: File[], ctx: ToolContext = {}): Promise<ToolFile> {
-  const doc = await parseDocument(await buf(files[0]), pageProgress(ctx), ctx.signal);
+  const doc = await readDocument(files[0], ctx);
   const base = files[0].name.replace(/\.pdf$/i, "");
   return {
     blob: new Blob([requireText(toPlainText(doc))], { type: "text/plain" }),
@@ -616,7 +636,7 @@ export async function pdfToTextTool(files: File[], ctx: ToolContext = {}): Promi
 
 /** PDF -> Markdown, preserving headings, lists, and tables. */
 export async function pdfToMarkdownTool(files: File[], ctx: ToolContext = {}): Promise<ToolFile> {
-  const doc = await parseDocument(await buf(files[0]), pageProgress(ctx), ctx.signal);
+  const doc = await readDocument(files[0], ctx);
   const base = files[0].name.replace(/\.pdf$/i, "");
   return {
     blob: new Blob([requireText(toMarkdown(doc))], { type: "text/markdown" }),
@@ -626,7 +646,7 @@ export async function pdfToMarkdownTool(files: File[], ctx: ToolContext = {}): P
 
 /** Detect tables and export each as CSV. */
 export async function extractTablesTool(files: File[], ctx: ToolContext = {}): Promise<ToolFile[]> {
-  const doc = await parseDocument(await buf(files[0]), pageProgress(ctx), ctx.signal);
+  const doc = await readDocument(files[0], ctx);
   const tables = extractTables(doc);
   if (!tables.length) {
     throw new Error(doc.likelyScanned ? SCANNED_MESSAGE : NO_TABLES_MESSAGE);
@@ -644,7 +664,7 @@ export async function pdfToChunksTool(
   opts: { maxChars: string },
   ctx: ToolContext = {}
 ): Promise<ToolFile> {
-  const doc = await parseDocument(await buf(files[0]), pageProgress(ctx), ctx.signal);
+  const doc = await readDocument(files[0], ctx);
   const chunks = toChunks(doc, Number(opts.maxChars) || 1200);
   if (!chunks.length) throw new Error(SCANNED_MESSAGE);
   const base = files[0].name.replace(/\.pdf$/i, "");
@@ -809,7 +829,7 @@ export function turnedNote(pages: ({ turn?: number } | null)[], done = "turned t
 // ---------------------------------------------------------------------------
 
 export async function pdfToWordTool(files: File[], ctx: ToolContext = {}): Promise<ToolFile> {
-  const doc = await parseDocument(await buf(files[0]), pageProgress(ctx), ctx.signal);
+  const doc = await readDocument(files[0], ctx);
   if (doc.likelyScanned) {
     throw new Error(SCANNED_MESSAGE);
   }
@@ -819,7 +839,7 @@ export async function pdfToWordTool(files: File[], ctx: ToolContext = {}): Promi
 }
 
 export async function pdfToExcelTool(files: File[], ctx: ToolContext = {}): Promise<ToolFile> {
-  const doc = await parseDocument(await buf(files[0]), pageProgress(ctx), ctx.signal);
+  const doc = await readDocument(files[0], ctx);
   const tables = extractTables(doc);
   if (!tables.length) {
     throw new Error(doc.likelyScanned ? SCANNED_MESSAGE : NO_TABLES_MESSAGE);

@@ -26,6 +26,8 @@ import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
 import { focusAfterRemove } from "@/components/list-focus";
 import type { DocumentRecord, PlanId } from "@/lib/types";
+import { YourTools } from "@/components/YourTools";
+import { ContinueEditing } from "@/components/ContinueEditing";
 
 const QUICK = ["merge-pdf", "compress-pdf", "pdf-to-word", "ocr-pdf", "protect-pdf", "chat-with-pdf", "split-pdf", "pdf-to-excel"];
 
@@ -322,6 +324,11 @@ export function DashboardClient({
       </Dialog>
 
       <UpgradeDialog open={upsell} onOpenChange={setUpsell} reason="file-size" tier={plan} returnTo="/dashboard" />
+
+      {/* Documents edited on this device (when the library was full, or before
+          signing in) and the tools pinned or opened lately, from this browser. */}
+      <ContinueEditing className="mt-14" max={5} />
+      <YourTools className="mt-14" />
 
       <section className="mt-14">
         <h2 className="mb-4 text-lg font-semibold">Tools</h2>

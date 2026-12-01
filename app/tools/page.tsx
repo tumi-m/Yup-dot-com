@@ -7,6 +7,7 @@ import { Starfield } from "@/components/landing/HeroScene";
 import { WordReveal } from "@/components/motion/primitives";
 import { YOUTUBE_ENABLED } from "@/lib/media";
 import { getCurrentUser } from "@/lib/supabase/server";
+import { YourTools } from "@/components/YourTools";
 
 // Its own title and description on shared links too, not the home page's.
 export function generateMetadata(_: unknown, parent: ResolvingMetadata) {
@@ -38,6 +39,7 @@ export default async function ToolsPage() {
           </div>
         </section>
         <div className="container py-12">
+          <YourTools className="mx-auto mb-10 max-w-5xl" />
           <ToolGrid filterable />
         </div>
       </main>

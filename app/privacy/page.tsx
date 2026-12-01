@@ -385,7 +385,13 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>pdf-wizard</strong> (browser database) holds files you&apos;re editing without an account and files
-            passed between tools. It stays on your device.
+            passed between tools. It stays on your device. The files you edited are listed under Continue editing,
+            where you can remove them.
+          </li>
+          <li>
+            <strong>pdfw-my-tools</strong> (browser storage) remembers the tools you opened lately and the ones you
+            pinned, so they can be shown first. Only the tools&apos; names are kept, never your files. Clear recent
+            empties the list.
           </li>
           <li>
             <strong>pdf-wizard:sent</strong> (browser storage, that tab only) lets a tool you were sent to from the

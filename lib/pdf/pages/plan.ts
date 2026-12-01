@@ -140,7 +140,8 @@ export function parsePageList(input: string, pageCount: number): { pages: number
   const bad: string[] = [];
   let outside = false;
   // "2 - 4" is one range, so spaces around a dash go first.
-  for (const token of input.replace(/\s*[-–]\s*/g, "-").split(/[,;\s]+/)) {
+  // Any dash a keyboard gives ("2–4", "2—4", "2−4") reads as "-".
+  for (const token of input.replace(/\s*[-\u2010-\u2015\u2212]\s*/g, "-").split(/[,;\s]+/)) {
     if (!token) continue;
     const m = token.match(/^(\d*)-(\d*)$/);
     const single = /^\d+$/.test(token) ? Number(token) : null;

@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { getTool, relatedTools } from "@/lib/tools";
 import { Reveal } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
+import { PinToolButton, RecordToolVisit } from "@/components/YourTools";
 
 export function ToolHeader({ slug }: { slug: string }) {
   const tool = getTool(slug)!;
@@ -25,6 +26,8 @@ export function ToolHeader({ slug }: { slug: string }) {
       <p className="mx-auto mt-3 max-w-lg text-muted-foreground motion-safe:animate-rise [animation-delay:0.1s]">
         {tool.description}
       </p>
+      <RecordToolVisit slug={slug} />
+      <PinToolButton slug={slug} className="mt-4 motion-safe:animate-rise [animation-delay:0.15s]" />
     </div>
   );
 }

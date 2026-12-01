@@ -72,6 +72,23 @@ check("range problem: names the missing page", rangeProblem("1, 9", 5) === "Page
 check("range problem: a range past the end", rangeProblem("7-9", 5) === "Page 7 isn't in this PDF (5 pages).", rangeProblem("7-9", 5));
 check("range problem: a part that doesn't parse", rangeProblem("1-3, x", 5) === "Use commas between ranges, like 1-3, 5.", rangeProblem("1-3, x", 5));
 check("range problem: one page", rangeProblem("2", 1) === "Page 2 isn't in this PDF (1 page).", rangeProblem("2", 1));
+check(
+  "ranges: em dashes, minus signs and other dashes read as a dash",
+  JSON.stringify(parseRanges("1—3, 4 − 5", 5)) === "[[0,1,2],[3,4]]" && rangeProblem("1—3, 4‑5", 5) === null,
+  [parseRanges("1—3, 4 − 5", 5), rangeProblem("1—3, 4‑5", 5)]
+);
+// A PDF with an empty page tree: nothing to split, turn or read.
+const noPages =
+  "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\n" +
+  "xref\n0 3\n0000000000 65535 f \n0000000009 00000 n \n0000000054 00000 n \ntrailer<</Size 3/Root 1 0 R>>\nstartxref\n99\n%%EOF\n";
+for (const [name, run] of [
+  ["split", () => splitTool([file(noPages, "none.pdf")], { mode: "every", ranges: "" })],
+  ["rotate", () => rotateTool([file(noPages, "none.pdf")], { angle: "90" })],
+  ["text", () => pdfToTextTool([file(noPages, "none.pdf")])],
+] as const) {
+  const said = await errorOf(run());
+  check(`${name}: a PDF with no pages says so`, said === "This PDF has no pages.", said);
+}
 const five = await makePdf([[595, 842], [595, 842], [595, 842], [595, 842], [595, 842]]);
 const outOfRange = await errorOf(splitTool([file(five, "doc.pdf")], { mode: "ranges", ranges: "9" }));
 check("split: out-of-range pages is an error, not the whole file", outOfRange === "Page 9 isn't in this PDF (5 pages).", outOfRange);

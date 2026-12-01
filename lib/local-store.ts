@@ -9,6 +9,8 @@
  *   or one tool's result into the next — so the user never re-uploads.
  */
 
+import type { LocalDocSummary } from "./local-docs";
+
 const DB_NAME = "pdf-wizard";
 const DB_VERSION = 1;
 
@@ -77,6 +79,33 @@ export const deleteLocalDoc = (id: string) => tx<undefined>("docs", "readwrite",
 export async function listLocalDocs(): Promise<LocalDoc[]> {
   const all = await tx<LocalDoc[]>("docs", "readonly", (s) => s.getAll());
   return all.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/**
+ * The documents on this device without their bytes, newest first, for the
+ * "Continue editing" lists. A cursor copies each one's details and lets the
+ * file go, so a long list doesn't hold every PDF in memory at once.
+ */
+export async function listLocalDocSummaries(): Promise<LocalDocSummary[]> {
+  const db = await open();
+  return new Promise<LocalDocSummary[]>((resolve, reject) => {
+    const out: LocalDocSummary[] = [];
+    const t = db.transaction("docs", "readonly");
+    const req = t.objectStore("docs").openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return;
+      const d = cursor.value as LocalDoc;
+      out.push({ id: d.id, name: d.name, pageCount: d.pageCount, size: d.bytes?.byteLength ?? 0, updatedAt: d.updatedAt });
+      cursor.continue();
+    };
+    t.oncomplete = () => {
+      db.close();
+      resolve(out.sort((a, b) => b.updatedAt - a.updatedAt));
+    };
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
 }
 
 export async function setHandoff(files: HandoffFile[]) {
