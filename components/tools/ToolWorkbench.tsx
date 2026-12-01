@@ -229,6 +229,9 @@ export function ToolWorkbench({ slug, tier = "guest" }: { slug: string; tier?: T
     setEntries(proc.multiple ? [...entries, ...incoming] : incoming.slice(0, 1));
     setStatus("idle");
     setResults([]);
+    // What a failed cast said under a field (a wrong password) was about the files before.
+    setFailedAt(null);
+    setTried(null);
     fail(heicNote ?? message);
     bringUp.current = true;
     return true;
@@ -280,6 +283,9 @@ export function ToolWorkbench({ slug, tier = "guest" }: { slug: string; tier?: T
       }
     }
     setEntries((prev) => prev.filter((e) => e.id !== id));
+    // A message about the list as it was ("add at least 2 files", a file that wouldn't open) would outlast it.
+    setError(null);
+    setFailedAt(null);
   }
 
   function setOption(key: string, value: string) {
@@ -486,6 +492,8 @@ export function ToolWorkbench({ slug, tier = "guest" }: { slug: string; tier?: T
     setResults([]);
     setStatus("idle");
     setError(null);
+    setFailedAt(null);
+    setTried(null);
     setZipFailed(null);
   }
 
