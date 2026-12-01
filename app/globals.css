@@ -149,6 +149,13 @@
 [data-reveal="shown"] {
   animation: reveal var(--dur-flow) var(--ease-flow) var(--reveal-delay, 0s) backwards;
 }
+/* Keyboard focus never lands on something still hidden or blurred. */
+[data-reveal]:focus-within {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  animation: none;
+}
 @media print {
   [data-reveal] {
     opacity: 1 !important;
