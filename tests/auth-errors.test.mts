@@ -161,6 +161,15 @@ check("while a request runs: aria-disabled, a second press does nothing", busy.a
 const off = submitState({ configured: false, loading: false, captcha: false, token: null });
 check("without Supabase: disabled", off.disabled && off.blocked, off);
 
+// Signing up while logged in as someone else: the other account's session
+// was taken for the new account's, so the form went on to the next page
+// without a word about the confirmation email.
+{
+  const { readFileSync } = await import("node:fs");
+  const form = readFileSync(new URL("../components/AuthForm.tsx", import.meta.url), "utf8");
+  check("sign-up goes on only with the session sign-up itself returned", /const \{ data, error \} = await supabase\.auth\.signUp\(/.test(form) && !/auth\.getSession\(/.test(form));
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);
