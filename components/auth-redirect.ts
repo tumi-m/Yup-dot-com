@@ -211,3 +211,8 @@ export function returnLoginHref(pathname: string | null | undefined, search = ""
 export function signupHref(path?: string): string {
   return path ? `/signup?redirect=${encodeURIComponent(path)}` : "/signup";
 }
+
+/** The pricing page as it is shown (its query, say ?currency=EUR, kept), to come back to after signing up. */
+export function pricingReturn(search = ""): string {
+  return "/pricing" + (search && search !== "?" ? search : "");
+}

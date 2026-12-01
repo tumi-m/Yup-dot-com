@@ -14,6 +14,7 @@ import { AnimatePresence } from "motion/react";
 import { InlineError, STAGGER_HERO, staggerDelay, useAmbient } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
 import type { PlanId } from "@/lib/types";
+import { pricingReturn, signupHref } from "@/components/auth-redirect";
 
 const loadingKey = (r: CheckoutRequest) => `${r.plan}:${r.mode === "once" ? r.months : "subscription"}`;
 
@@ -53,7 +54,8 @@ export function PricingCards({
       return;
     }
     if (!isAuthed) {
-      router.push(`/signup?redirect=/pricing`);
+      // Back to this page as it is, with a chosen currency (?currency=EUR) kept.
+      router.push(signupHref(pricingReturn(window.location.search)));
       return;
     }
     const body = req ?? { plan, mode: "subscription" };
