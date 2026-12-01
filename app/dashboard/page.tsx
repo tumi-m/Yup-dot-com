@@ -16,7 +16,7 @@ export default async function DashboardPage() {
   if (!profile) redirect("/login?redirect=/dashboard");
 
   const supabase = await createClient();
-  const { data: documents } = await supabase
+  const { data: documents, error } = await supabase
     .from("documents")
     .select("*")
     .order("updated_at", { ascending: false });
@@ -28,6 +28,7 @@ export default async function DashboardPage() {
         initialDocuments={(documents as DocumentRecord[]) ?? []}
         plan={profile.plan}
         maxDocuments={maxDocumentsFor(profile.plan)}
+        loadFailed={!!error}
       />
     </div>
   );

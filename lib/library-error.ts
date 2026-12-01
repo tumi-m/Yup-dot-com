@@ -8,6 +8,7 @@
  */
 
 export const LIBRARY_OFFLINE = "Couldn't reach your library. Check your connection and try again.";
+export const LIBRARY_LOAD_FAILED = "Couldn't load your documents. Reload the page to try again.";
 export const LIBRARY_SIGNED_OUT = "You've been signed out. Log in again to upload.";
 
 const OFFLINE = /Failed to fetch|Load failed|NetworkError|fetch failed/i;
