@@ -1166,10 +1166,13 @@ export function MediaDownloader({ config, tier }: { config: MediaToolConfig; tie
             <h2 ref={focusRef("ready")} tabIndex={-1} className="mx-auto mt-5 rounded-lg px-2 text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring">
               Your download has started
             </h2>
-            <p className="mx-auto mt-1 w-full max-w-sm truncate text-sm text-muted-foreground">
-              {file.name}
-              {file.size ? ` · ${formatBytes(file.size)}` : ""}
-              {file.size && file.was ? ` · ${Math.round((1 - file.size / file.was) * 100)}% smaller` : ""}
+            {/* A long name is cut, never the size after it. */}
+            <p className="mx-auto mt-1 flex w-full max-w-sm justify-center text-sm text-muted-foreground">
+              <span className="min-w-0 truncate">{file.name}</span>
+              <span className="shrink-0 whitespace-pre">
+                {file.size ? ` · ${formatBytes(file.size)}` : ""}
+                {file.size && file.was ? ` · ${Math.round((1 - file.size / file.was) * 100)}% smaller` : ""}
+              </span>
             </p>
             {file.note && <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">{file.note}</p>}
             {/* Said before the day's last one is used, not only once it's gone. */}
