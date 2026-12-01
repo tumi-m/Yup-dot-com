@@ -6,7 +6,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CornerDownLeft, Pin, Search, X } from "lucide-react";
 import { TOOLS } from "@/lib/tools";
 import { isPinned } from "@/lib/my-tools";
-import { flatTools, isQuickFindShortcut, moveActive, opensQuickFind, quickFindGroups, shortcutLabel } from "@/components/quick-find";
+import { allMatchesHref, flatTools, isQuickFindShortcut, matchesBeyondList, moveActive, opensQuickFind, quickFindGroups, shortcutLabel } from "@/components/quick-find";
 import { useHydrated, useMyTools } from "@/components/YourTools";
 import { cn } from "@/lib/utils";
 
@@ -94,6 +94,7 @@ export function QuickFind() {
 
   const groups = useMemo(() => quickFindGroups(query, TOOLS, my), [query, my]);
   const flat = useMemo(() => flatTools(groups), [groups]);
+  const inAll = useMemo(() => matchesBeyondList(query, TOOLS), [query]);
   const current = flat[Math.min(active, flat.length - 1)];
   const optionId = (slug: string) => `${listId}-${slug}`;
 
@@ -221,6 +222,13 @@ export function QuickFind() {
                 })}
               </div>
             ))}
+            {inAll > 0 && (
+              <div className="px-3 pb-2 pt-1 text-sm">
+                <Link href={allMatchesHref(query)} onClick={() => setOpen(false)} className="tap font-medium text-primary underline-offset-2 hover:underline">
+                  See all {inAll} matching tools
+                </Link>
+              </div>
+            )}
             {!flat.length && (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
                 <p>No tool matches that.</p>

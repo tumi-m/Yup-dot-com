@@ -38,6 +38,22 @@ export function quickFindGroups(query: string, tools: ToolMeta[], my: MyTools): 
   ];
 }
 
+/**
+ * How many tools match the search in all, when that is more than the list
+ * shows; 0 otherwise. The list then ends with a link to the rest, so a tool
+ * past the cut isn't taken for missing.
+ */
+export function matchesBeyondList(query: string, tools: ToolMeta[]): number {
+  if (!query.trim()) return 0;
+  const all = filterTools(tools, "all", query).length;
+  return all > MAX_RESULTS ? all : 0;
+}
+
+/** The full tool list, searched for `query`. */
+export function allMatchesHref(query: string): string {
+  return `/tools?q=${encodeURIComponent(query.trim())}`;
+}
+
 /** The groups' tools in the order the arrow keys move through them. */
 export function flatTools(groups: QuickFindGroup[]): ToolMeta[] {
   return groups.flatMap((g) => g.tools);

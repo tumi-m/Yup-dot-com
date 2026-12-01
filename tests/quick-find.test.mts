@@ -1,6 +1,6 @@
 // The quick tool search (Ctrl+K or ⌘K): what it offers before anything is
 // typed, what typing finds, and how the keys move through it.
-import { flatTools, isQuickFindShortcut, MAX_RESULTS, moveActive, opensQuickFind, POPULAR, quickFindGroups, shortcutLabel } from "../components/quick-find.ts";
+import { allMatchesHref, flatTools, isQuickFindShortcut, matchesBeyondList, MAX_RESULTS, moveActive, opensQuickFind, POPULAR, quickFindGroups, shortcutLabel } from "../components/quick-find.ts";
 import { EMPTY_MY_TOOLS } from "../lib/my-tools.ts";
 import { TOOLS, getTool } from "../lib/tools.tsx";
 
@@ -37,6 +37,14 @@ check("every most-used tool is a real tool", POPULAR.every((s) => !!getTool(s)),
   check("…another name finds the tool", slugs(quickFindGroups("image to pdf", TOOLS, EMPTY_MY_TOOLS)).includes("jpg-to-pdf"), slugs(quickFindGroups("image to pdf", TOOLS, EMPTY_MY_TOOLS)));
   check(`…at most ${MAX_RESULTS} results`, slugs(quickFindGroups("pdf", TOOLS, EMPTY_MY_TOOLS)).length <= MAX_RESULTS);
   check("no match → no groups", quickFindGroups("zzzqqq", TOOLS, EMPTY_MY_TOOLS).length === 0);
+}
+
+// More matches than the list holds: it says how many and links to them all.
+{
+  const all = TOOLS.filter((t) => /pdf/i.test(t.name)).length;
+  check("a search with more matches than fit says how many there are", all > MAX_RESULTS && matchesBeyondList("pdf", TOOLS) >= all, matchesBeyondList("pdf", TOOLS));
+  check("…and nothing when they all fit, or nothing is typed", matchesBeyondList("merge", TOOLS) === 0 && matchesBeyondList("  ", TOOLS) === 0 && matchesBeyondList("zzzqqq", TOOLS) === 0);
+  check("the link opens the tool list with the search", allMatchesHref(" pdf to ") === "/tools?q=pdf%20to");
 }
 
 // Keys
