@@ -545,9 +545,12 @@ export function PageOrganizer({ mode, slug, tier }: { mode: PagesMode; slug: str
     downloadBlob(result.blob, result.name);
   }
 
+  /** A result too big for the next tool on this plan: it would be turned away, and this page's copy lost. */
+  const overLimit = !!result && result.blob.size > limits.maxFileBytes;
+
   async function continueWith(nextSlug: string) {
     nudge.cancel();
-    if (!result) return;
+    if (!result || overLimit) return;
     setNextFailed(null);
     if (await tryHandoff([fileToHandoff(result.blob, result.name)])) router.push(`/tools/${nextSlug}?handoff=1`);
     else setNextFailed(nextSlug);
@@ -642,7 +645,21 @@ export function PageOrganizer({ mode, slug, tier }: { mode: PagesMode; slug: str
                   </Button>
                 </>
               }
-              next={{ slugs: NEXT_STEPS[mode], onPick: (next) => void continueWith(next), failed: nextFailed }}
+              next={overLimit ? undefined : { slugs: NEXT_STEPS[mode], onPick: (next) => void continueWith(next), failed: nextFailed }}
+              nextNote={
+                overLimit ? (
+                  <>
+                    Over {formatLimitBytes(limits.maxFileBytes)}, the limit on your plan: download it first.{" "}
+                    <button
+                      type="button"
+                      onClick={() => setUpsell("file-size")}
+                      className="tap whitespace-nowrap rounded font-semibold text-foreground underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      See plans
+                    </button>
+                  </>
+                ) : undefined
+              }
               upsell={
                 showCard && (
                   <UpsellCard
