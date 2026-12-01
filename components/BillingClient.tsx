@@ -123,7 +123,14 @@ export function ExtendButtons({ plan, display }: { plan: PaidPlanId; display?: P
     <div>
       <div className="flex flex-wrap items-center gap-2">
         {([1, 12] as const).map((m) => (
-          <Button key={m} variant={m === 12 ? "default" : "outline"} aria-disabled={loading !== null || undefined} onClick={() => extend(m)}>
+          <Button
+            key={m}
+            variant={m === 12 ? "default" : "outline"}
+            // A long local price (Rp 1.810.900) wraps on a narrow phone instead of leaving the card.
+            className="h-auto min-h-10 max-w-full whitespace-normal py-2"
+            aria-disabled={loading !== null || undefined}
+            onClick={() => extend(m)}
+          >
             {loading === m && <Loader2 className="motion-safe:animate-spin" />}
             Extend {m === 1 ? "1 month" : "1 year"} · {displayPrice(display, prepaidPrice(plan, m))}
           </Button>
