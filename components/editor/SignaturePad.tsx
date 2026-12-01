@@ -175,6 +175,12 @@ export function SignaturePad({
         <Input
           value={typed}
           onChange={(e) => type(e.target.value)}
+          // Enter after the name uses it, as the button does.
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            save(true);
+          }}
           placeholder="Or type your name"
           aria-label="Type your name to sign"
           autoComplete="name"
