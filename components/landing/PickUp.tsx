@@ -33,7 +33,8 @@ export function PickUp() {
             <h2 id="pickup-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
               Pick up where you left off
             </h2>
-            <div className={cn("mt-6 grid gap-8", hasDocs && hasTools && "lg:grid-cols-[1.2fr_1fr] lg:gap-12")}>
+            {/* Columns may shrink below their content: a long file name is cut short, not the page widened. */}
+            <div className={cn("mt-6 grid grid-cols-1 gap-8", hasDocs && hasTools && "lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-12")}>
               {hasDocs && <ContinueList docs={docs} total={total} onRemove={remove} headingLevel={3} moreHref="/tools/edit-pdf#continue" />}
               {hasTools && <YourToolsRow my={state} onClearRecent={clearRecent} headingLevel={3} />}
             </div>

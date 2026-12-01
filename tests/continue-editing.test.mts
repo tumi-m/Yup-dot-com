@@ -107,5 +107,14 @@ g.indexedDB = {
   check("site data blocked: the promise rejects (the list then shows nothing)", threw);
 }
 
+// A long file name is cut short; it must not widen the page on a phone.
+{
+  const { readFileSync } = await import("node:fs");
+  const pickUp = readFileSync(new URL("../components/landing/PickUp.tsx", import.meta.url), "utf8");
+  const list = readFileSync(new URL("../components/ContinueEditing.tsx", import.meta.url), "utf8");
+  check("the home page's columns can shrink below their content", /grid grid-cols-1 /.test(pickUp) && pickUp.includes("lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"));
+  check("the document's name truncates inside a shrinkable link", /min-w-0 flex-1[^"]*"[\s\S]*block truncate/.test(list));
+}
+
 console.log(`\n${pass}/${total} passed`);
 process.exit(pass === total ? 0 : 1);
