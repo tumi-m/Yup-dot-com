@@ -539,7 +539,8 @@ function Content({
       if (ann.field === "dropdown") {
         return (
           <div className={`${base} flex items-center justify-between px-1`}>
-            <span className="truncate">{ann.value || ann.options[0] || "Select…"}</span>
+            {/* Nothing chosen shows empty, as the saved field does. */}
+            <span className="truncate">{ann.value}</span>
             <span>▾</span>
           </div>
         );
