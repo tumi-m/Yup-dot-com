@@ -85,9 +85,22 @@ for (const [name, run] of [
   ["split", () => splitTool([file(noPages, "none.pdf")], { mode: "every", ranges: "" })],
   ["rotate", () => rotateTool([file(noPages, "none.pdf")], { angle: "90" })],
   ["text", () => pdfToTextTool([file(noPages, "none.pdf")])],
+  ["page numbers", () => pageNumbersTool([file(noPages, "none.pdf")], { position: "bottom-center", format: "n", fontSize: "12" })],
+  ["watermark", () => watermarkTool([file(noPages, "none.pdf")], { text: "DRAFT", opacity: "0.25", color: "#000000", fontSize: "60" })],
 ] as const) {
   const said = await errorOf(run());
   check(`${name}: a PDF with no pages says so`, said === "This PDF has no pages.", said);
+}
+{
+  const { PALETTE } = await import("../lib/palette.ts");
+  const { WATERMARK_COLOR } = await import("../lib/pdf/toolkit.ts");
+  const { PROCESSORS } = await import("../components/tools/processors.ts");
+  const field = PROCESSORS["watermark-pdf"].fields?.find((f) => f.key === "color");
+  check(
+    "watermark: the colour starts on the brand indigo, in the field and in the tool",
+    WATERMARK_COLOR.toLowerCase() === PALETTE.indigo[600].toLowerCase() && String(field?.default).toLowerCase() === PALETTE.indigo[600].toLowerCase(),
+    [WATERMARK_COLOR, field?.default]
+  );
 }
 const five = await makePdf([[595, 842], [595, 842], [595, 842], [595, 842], [595, 842]]);
 const outOfRange = await errorOf(splitTool([file(five, "doc.pdf")], { mode: "ranges", ranges: "9" }));

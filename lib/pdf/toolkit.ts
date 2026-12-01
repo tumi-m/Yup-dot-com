@@ -509,6 +509,8 @@ export async function pageNumbersTool(
   const size = Number(opts.fontSize) || 12;
   const pages = doc.getPages();
   const total = pages.length;
+  // Saving would add a blank page and call it the numbered file.
+  if (!total) throw new Error(NO_PAGES_IN_FILE);
 
   pages.forEach((page, i) => {
     const label =
@@ -559,6 +561,9 @@ async function renderTextPng(text: string, color: string): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+/** The watermark colour when none is picked: the brand indigo (indigo 600 in lib/palette.ts). */
+export const WATERMARK_COLOR = "#3A4FD1";
+
 export async function watermarkTool(
   files: File[],
   opts: { text: string; opacity: string; color: string; fontSize: string }
@@ -567,9 +572,11 @@ export async function watermarkTool(
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
   const text = (opts.text ?? "").trim();
   if (!text) throw new Error("Type the watermark text.");
+  // Saving would add a blank page and call it the watermarked file.
+  if (!doc.getPageCount()) throw new Error(NO_PAGES_IN_FILE);
   const size = Number(opts.fontSize) || 60;
   const opacity = Number(opts.opacity) || 0.25;
-  const hex = /^#[0-9a-f]{6}$/i.test(opts.color) ? opts.color : "#6d28d9";
+  const hex = /^#[0-9a-f]{6}$/i.test(opts.color) ? opts.color : WATERMARK_COLOR;
   const color = hexToRgb(hex);
 
   // The standard fonts only cover Latin-1. Anything else (Cyrillic, Greek,

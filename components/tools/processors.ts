@@ -790,7 +790,7 @@ export const PROCESSORS: Record<string, ToolProcessor> = {
           { value: "90", label: "Large" },
         ],
       },
-      { key: "color", label: "Colour", type: "color", default: "#6d28d9" },
+      { key: "color", label: "Colour", type: "color", default: "#3A4FD1" },
       {
         key: "opacity",
         label: "Opacity",
