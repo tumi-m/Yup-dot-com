@@ -343,11 +343,21 @@ export async function bakeAnnotations(
         case "note": {
           // Flattened sticky note: coloured panel, header strip, wrapped body.
           const headerHeight = 14;
+          // Other scripts as a picture of the text, as for text boxes.
+          const img =
+            /[^\x00-\xFF]/.test(ann.text) && typeof document !== "undefined"
+              ? await renderTextImage(ann.text, 9, "#1a1a1a", false, ann.width - 10)
+              : null;
+          const lines = img ? [] : wrapText(ann.text, helvetica, 9, ann.width - 10);
+          // Tall enough for every line: a note made narrower after it was
+          // written would otherwise lose its last lines.
+          const height = Math.max(ann.height, headerHeight + (img ? img.height + 6 : lines.length * 11 + 6));
+          const low = ph - ann.y - height;
           page.drawRectangle({
             x: ann.x,
-            y: bottom,
+            y: low,
             width: ann.width,
-            height: ann.height,
+            height,
             color: hex(ann.color),
             opacity: 0.22,
             borderColor: hex(ann.color),
@@ -355,7 +365,7 @@ export async function bakeAnnotations(
           });
           page.drawRectangle({
             x: ann.x,
-            y: bottom + ann.height - headerHeight,
+            y: low + height - headerHeight,
             width: ann.width,
             height: headerHeight,
             color: hex(ann.color),
@@ -363,38 +373,30 @@ export async function bakeAnnotations(
           });
           page.drawText("Note", {
             x: ann.x + 5,
-            y: bottom + ann.height - headerHeight + 4,
+            y: low + height - headerHeight + 4,
             size: 8,
             font: helveticaBold,
             color: rgb(0.15, 0.12, 0.05),
           });
-          // Other scripts as a picture of the text, as for text boxes.
-          if (/[^\x00-\xFF]/.test(ann.text) && typeof document !== "undefined") {
-            const img = await renderTextImage(ann.text, 9, "#1a1a1a", false, ann.width - 10, ann.height - headerHeight - 4);
-            if (img) {
-              const embedded = await doc.embedPng(img.png);
-              // Its first baseline where Helvetica's would be.
-              page.drawImage(embedded, {
-                x: ann.x + 5,
-                y: bottom + ann.height - headerHeight - 3 - img.height,
-                width: img.width,
-                height: img.height,
-              });
-              break;
-            }
+          if (img) {
+            const embedded = await doc.embedPng(img.png);
+            // Its first baseline where Helvetica's would be.
+            page.drawImage(embedded, {
+              x: ann.x + 5,
+              y: low + height - headerHeight - 3 - img.height,
+              width: img.width,
+              height: img.height,
+            });
+            break;
           }
-          const lines = wrapText(ann.text, helvetica, 9, ann.width - 10);
           lines.forEach((line, i) => {
-            const y = bottom + ann.height - headerHeight - 12 - i * 11;
-            if (y > bottom + 2) {
-              page.drawText(line, {
-                x: ann.x + 5,
-                y,
-                size: 9,
-                font: helvetica,
-                color: rgb(0.1, 0.1, 0.1),
-              });
-            }
+            page.drawText(line, {
+              x: ann.x + 5,
+              y: low + height - headerHeight - 12 - i * 11,
+              size: 9,
+              font: helvetica,
+              color: rgb(0.1, 0.1, 0.1),
+            });
           });
           break;
         }

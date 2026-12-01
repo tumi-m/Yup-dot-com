@@ -72,5 +72,14 @@ const line = await bake([
 ]);
 check("a line has round ends", /\b1 J\b/.test(line), line);
 
+// A note shorter than its words (made narrower after it was written) used to
+// lose the lines below its box.
+const long = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty";
+const note = await bake([{ id: "n", type: "note", page: 0, x: 40, y: 40, width: 80, height: 40, text: long, color: "#fde047" }]);
+const noteWords = shown(note).filter((l) => l !== "Note").join(" ");
+check("a note keeps every line of its words", noteWords === long, noteWords);
+const panel = /\b0 (-?[\d.]+) l\s+80 \1 l/.exec(note);
+check("and its panel grows to hold them", !!panel && Number(panel[1]) > 40, panel?.[1]);
+
 console.log(`\n${pass}/${total} passed`);
 process.exit(pass === total ? 0 : 1);
