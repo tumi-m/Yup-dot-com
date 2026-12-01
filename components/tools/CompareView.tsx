@@ -11,6 +11,7 @@ import { describeChange, KIND_LABEL, pairOfChange, stepChange, SIDE_LABEL, type 
 import type { PageInfo } from "@/lib/pdf/compare/words";
 import type { LoadedPdf } from "@/lib/pdf/render";
 import { cn } from "@/lib/utils";
+import { stickyTopBelow } from "./sticky-under-header";
 
 interface Doc {
   loaded: LoadedPdf;
@@ -414,6 +415,35 @@ function SideBySide({ scroller, zoom, show, ...p }: PagesProps & { scroller: Rea
   const both = show === "both";
   // Two columns with a gap, each row's pages at one scale so their sizes compare.
   const column = both ? Math.max(60, (width * zoom - 24) / 2) : Math.max(60, width * zoom - 16);
+  // The labels stick to the top of this box. When the page scrolls the box
+  // under the site header they stop just below it, not behind its glass.
+  const labels = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const box = scroller.current;
+      const label = labels.current;
+      if (!box || !label) return;
+      const header = document.querySelector("header");
+      const sticks = header && getComputedStyle(header).position === "sticky";
+      const rect = box.getBoundingClientRect();
+      const top = sticks ? stickyTopBelow(header.getBoundingClientRect().bottom, rect.top, box.clientHeight, label.offsetHeight) : 0;
+      label.style.top = `${top}px`;
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    place();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    };
+  }, [scroller]);
+
   return (
     <div ref={ref} className="w-full">
       <div
@@ -425,7 +455,7 @@ function SideBySide({ scroller, zoom, show, ...p }: PagesProps & { scroller: Rea
         data-testid="side-by-side"
       >
         <div style={{ width: zoom > 1 ? width * zoom : undefined }}>
-          <div className={cn("sticky top-0 z-20 grid gap-2 border-b border-border bg-card/95 px-2 py-1.5 text-xs font-semibold backdrop-blur", both ? "grid-cols-2" : "grid-cols-1")}>
+          <div ref={labels} className={cn("sticky top-0 z-20 grid gap-2 border-b border-border bg-card/95 px-2 py-1.5 text-xs font-semibold backdrop-blur", both ? "grid-cols-2" : "grid-cols-1")}>
             {show !== "b" && <span className="text-rose-700 dark:text-rose-300">{SIDE_LABEL.a}</span>}
             {show !== "a" && <span className="text-emerald-700 dark:text-emerald-300">{SIDE_LABEL.b}</span>}
           </div>
