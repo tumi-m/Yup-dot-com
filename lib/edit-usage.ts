@@ -5,6 +5,8 @@
  * the "Made with PDF Wizard" mark.
  */
 
+import { LIMITS, type Tier } from "./limits";
+
 /** The mark on Free files from Edit PDF, Sign PDF and Edit PPTX. */
 export const WATERMARK_TEXT = "Made with PDF Wizard";
 
@@ -51,4 +53,18 @@ export async function requestEdit(doc: string, fetcher: typeof fetch = fetch): P
     throw new EditCheckError("Couldn't save right now. Try again.");
   }
   return { allowed: data.allowed, remaining: data.remaining ?? null, watermark: data.watermark !== false };
+}
+
+/** Said instead of saving when planNotSeen. */
+export const PLAN_NOT_SEEN = "Couldn't confirm your plan. Log in again or reload the page, then save.";
+
+/**
+ * The page was opened on a plan with unlimited edits, but the server
+ * counted this one against a daily allowance: the session ended since
+ * (signed out in another tab), or the plan did. Saving then would put the
+ * Free mark on a paying customer's file, or do nothing at all, without a
+ * word.
+ */
+export function planNotSeen(tier: Tier, grant: EditGrant): boolean {
+  return !Number.isFinite(LIMITS[tier].editsPerDay) && (grant.remaining !== null || !grant.allowed || grant.watermark);
 }

@@ -24,7 +24,7 @@ import { tryCreateClient } from "@/lib/supabase/client";
 import { getLocalDoc, saveLocalDoc, tryHandoff } from "@/lib/local-store";
 import { limitsFor, type Tier } from "@/lib/limits";
 import { UpgradeDialog } from "@/components/upsell/Upsell";
-import { documentFingerprint, EditCheckError, requestEdit } from "@/lib/edit-usage";
+import { documentFingerprint, EditCheckError, PLAN_NOT_SEEN, planNotSeen, requestEdit } from "@/lib/edit-usage";
 import { loadForRender, type LoadedPdf } from "@/lib/pdf/render";
 import { bakeAnnotations, rotatePagesBy, insertBlankPage } from "@/lib/pdf/bake";
 import { deletePages, reorderPages, mergePdfs } from "@/lib/pdf/operations";
@@ -690,6 +690,11 @@ export function PdfEditor({
       grant = await requestEdit(built.fp);
     } catch (err) {
       toast(err instanceof EditCheckError ? err.message : "Couldn't save right now. Try again.", "error");
+      return null;
+    }
+    // Signed out (or the plan ended) since the editor opened: no marked file, no silent stop.
+    if (planNotSeen(tier, grant)) {
+      toast(PLAN_NOT_SEEN, "error");
       return null;
     }
     if (!grant.allowed) {
