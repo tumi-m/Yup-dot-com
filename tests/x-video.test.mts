@@ -84,6 +84,15 @@ check("syndication token matches react-tweet formula", t === manual && /^[a-z1-9
   const { f } = fakeFetch(() => ({ status: 200, body: gif }));
   const v = await resolveXVideo(ID, f as never);
   check("GIF: hasAudio=false", v.hasAudio === false && v.variants.length === 1);
+  // A GIF's file has no size in its path: the post's own size names its quality, not a guessed 720p.
+  const sized = structuredClone(gif) as typeof gif & { mediaDetails: { original_info?: { width: number; height: number } }[] };
+  sized.mediaDetails[0].original_info = { width: 498, height: 280 };
+  const s = await resolveXVideo(ID, fakeFetch(() => ({ status: 200, body: sized })).f as never);
+  check(
+    "GIF: its quality comes from the post's size",
+    s.variants[0].height === 280 && xAvailableQualities(s, [360, 480, 720, 1080]).join(",") === "360",
+    [s.variants[0], xAvailableQualities(s, [360, 480, 720, 1080])]
+  );
 }
 
 // 4. Syndication returns {} (as it can for cloud IPs) → FxTwitter used.

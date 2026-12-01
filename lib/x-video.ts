@@ -112,10 +112,16 @@ export function parseSyndication(id: string, json: Json | null, index?: number |
   const item = picked.item;
   if (!item) throw new XResolveError("no-video");
   const author = json.user?.screen_name ?? null;
+  const mp4s: Json[] = (item.video_info?.variants ?? []).filter((v: Json) => v?.content_type === "video/mp4" && typeof v.url === "string");
+  // A GIF's one file (/tweet_video/abc.mp4) has no size in its path; the post gives it.
+  const w = Number(item.original_info?.width);
+  const h = Number(item.original_info?.height);
+  const own = mp4s.length === 1 && w > 0 && h > 0 ? { width: w, height: h } : null;
   const variants = finish(
-    (item.video_info?.variants ?? [])
-      .filter((v: Json) => v?.content_type === "video/mp4" && typeof v.url === "string")
-      .map((v: Json) => ({ url: v.url, bitrate: Number(v.bitrate) || 0, ...sizeFromUrl(v.url) }))
+    mp4s.map((v: Json) => {
+      const size = sizeFromUrl(v.url);
+      return { url: v.url, bitrate: Number(v.bitrate) || 0, ...(size.height || !own ? size : own) };
+    })
   );
   if (!variants.length) return null;
   return {
