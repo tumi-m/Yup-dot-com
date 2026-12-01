@@ -80,6 +80,7 @@ const set = (...list: string[]) => new Set(list);
   const p = (text: string, n = 12) => parsePageList(text, n);
   check("ranges: 2-4, 7", p("2-4, 7").pages.join() === "1,2,3,6" && p("2-4, 7").problem === null);
   check("ranges: spaces, dashes and en dashes", p("2 - 4 7  9–10").pages.join() === "1,2,3,6,8,9", p("2 - 4 7  9–10"));
+  check("ranges: em dashes and minus signs", p("2—4, 7 − 8").pages.join() === "1,2,3,6,7" && p("2—4, 7 − 8").problem === null, p("2—4, 7 − 8"));
   check("ranges: open ends and reversed", p("10-, -2, 6-5").pages.join() === "0,1,4,5,9,10,11", p("10-, -2, 6-5").pages);
   check("ranges: repeats count once", p("3, 3, 2-3").pages.join() === "1,2");
   check("ranges: a word is named", p("2, abc").problem?.includes('"abc"') === true && p("2, abc").pages.join() === "1", p("2, abc"));

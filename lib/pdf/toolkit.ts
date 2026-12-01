@@ -66,7 +66,9 @@ const RANGE = /^(\d+)\s*[-–]\s*(\d*)$/;
  * separate parts, except spaces next to a dash ("1 - 3" stays one range).
  */
 function rangeParts(input: string): string[] {
+  // Phone keyboards and word processors turn "-" into other dashes ("3—5", "3−5").
   return input
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
     .split(/[,;]|(?<![\s\-–])\s+(?![\s\-–])/)
     .map((part) => part.trim())
     .filter(Boolean);
