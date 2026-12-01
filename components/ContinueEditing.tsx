@@ -217,13 +217,24 @@ export function ContinueList({
 }
 
 /** Self-contained "Continue editing" list, e.g. under the editor's dropzone. */
-export function ContinueEditing({ className, headingLevel, max }: { className?: string; headingLevel?: 2 | 3; max?: number }) {
+export function ContinueEditing({
+  className,
+  headingLevel,
+  max,
+  moreHref,
+}: {
+  className?: string;
+  headingLevel?: 2 | 3;
+  max?: number;
+  /** Where the rest are listed, when `max` leaves some out. */
+  moreHref?: string;
+}) {
   const { docs, total, remove } = useLocalDocs(max);
   return (
     <AnimatePresence>
       {docs.length > 0 && (
         <motion.div key="continue" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: ENTER_T }} exit={{ opacity: 0, transition: EXIT_T }}>
-          <ContinueList docs={docs} total={total} onRemove={remove} headingLevel={headingLevel} className={className} />
+          <ContinueList docs={docs} total={total} onRemove={remove} headingLevel={headingLevel} moreHref={moreHref} className={className} />
         </motion.div>
       )}
     </AnimatePresence>

@@ -337,7 +337,7 @@ export function DashboardClient({
 
       {/* Documents edited on this device (when the library was full, or before
           signing in) and the tools pinned or opened lately, from this browser. */}
-      <ContinueEditing className="mt-14" max={5} />
+      <ContinueEditing className="mt-14" max={5} moreHref="/tools/edit-pdf#continue" />
       <YourTools className="mt-14" />
 
       <section className="mt-14">

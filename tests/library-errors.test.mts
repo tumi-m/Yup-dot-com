@@ -53,6 +53,20 @@ const dash = readFileSync(new URL("../components/DashboardClient.tsx", import.me
 check("the dashboard says the document limit as the database does", dash.includes("plan keeps ${maxDocuments} documents. Upgrade for more.") && !/on the \$\{plan\} plan/.test(dash));
 check("and no longer says 'Not authenticated.'", !dash.includes("Not authenticated."));
 
+// The dashboard itself: a library that couldn't be read showed as "0
+// documents" with an empty drop zone, "REPORT.PDF" from a system that gives
+// no file type was turned away as not a PDF, and with more documents kept on
+// the device than the dashboard lists there was no way to the rest.
+{
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../app/dashboard/page.tsx", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../components/DashboardClient.tsx", import.meta.url), "utf8");
+  check("a failed read of the library reaches the page", /const \{ data: documents, error \} = await supabase/.test(page) && /loadFailed=\{!!error\}/.test(page));
+  check("…which says so instead of counting none", /useState<string \| null>\(loadFailed \? LIBRARY_LOAD_FAILED : null\)/.test(ui) && /loadFailed && docs\.length === 0/.test(ui));
+  check("a .PDF in capitals is a PDF", /file\.name\.toLowerCase\(\)\.endsWith\("\.pdf"\)/.test(ui));
+  check("documents on this device beyond the five listed can be reached", /<ContinueEditing className="mt-14" max=\{5\} moreHref="\/tools\/edit-pdf#continue" \/>/.test(ui));
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);
