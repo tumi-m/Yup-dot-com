@@ -809,7 +809,7 @@ function ResultNotes({
           onClick={onUpsell}
           className={cn(box, "min-h-11 w-full border border-amber-300/60 bg-amber-50 text-left text-amber-900 dark:bg-amber-950/30 dark:text-amber-200", focusRing)}
         >
-          <Crown className="h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+          <Crown className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
           <span className="flex-1">{note}</span>
           <span className="font-semibold underline">{tier === "pro" || tier === "team" ? "See plans" : "Get more"}</span>
         </motion.button>

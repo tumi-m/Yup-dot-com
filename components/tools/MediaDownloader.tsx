@@ -1053,7 +1053,7 @@ export function MediaDownloader({ config, tier }: { config: MediaToolConfig; tie
                       focusRing
                     )}
                   >
-                    <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                    <Crown className="h-4 w-4 shrink-0 text-amber-600" />
                     <span className="flex-1">{allLocked ? `Only in ${lockedOnly}p, a Pro quality.` : `1080p is Pro. Using ${height}p.`}</span>
                     <span className="font-semibold underline">Unlock</span>
                   </motion.button>
@@ -1074,7 +1074,7 @@ export function MediaDownloader({ config, tier }: { config: MediaToolConfig; tie
                         focusRing
                       )}
                     >
-                      <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                      <Crown className="h-4 w-4 shrink-0 text-amber-600" />
                       <span className="flex-1">Daily limit reached.</span>
                       <span className="font-semibold underline">Get more</span>
                     </motion.button>

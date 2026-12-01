@@ -791,7 +791,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
                     onClick={() => setUpsell("downloads")}
                     className="mb-4 flex min-h-11 w-full items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3.5 py-2.5 text-left text-sm text-amber-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-amber-950/30 dark:text-amber-200"
                   >
-                    <Crown className="h-4 w-4 shrink-0 text-amber-500" />
+                    <Crown className="h-4 w-4 shrink-0 text-amber-600" />
                     <span className="flex-1">Daily limit reached.</span>
                     <span className="font-semibold underline">Get more</span>
                   </motion.button>
