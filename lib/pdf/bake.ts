@@ -155,6 +155,21 @@ function wrapText(
   return lines;
 }
 
+/**
+ * The address a link box opens, from what was typed: "example.org" gets
+ * https:// (without a scheme a reader takes it for a file next to the PDF and
+ * the link does nothing), an email address gets mailto:. Null when nothing
+ * was typed, or it would run a script: no link is made then.
+ */
+export function linkAddress(typed: string): string | null {
+  const url = typed.trim();
+  if (!url) return null;
+  if (/^(javascript|vbscript|data):/i.test(url)) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[^/@\s:]+:\d+(\/|$)/.test(url)) return url;
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(url)) return `mailto:${url}`;
+  return `https://${url.replace(/^\/\//, "")}`;
+}
+
 /** Append a raw annotation dictionary to a page's /Annots array. */
 function addRawAnnotation(
   doc: PDFDocument,
@@ -499,6 +514,9 @@ export async function bakeAnnotations(
         case "link": {
           const r = userRect(ann.x, bottom, ann.width, ann.height);
           const rect = [r.x, r.y, r.x + r.width, r.y + r.height];
+          const address = linkAddress(ann.url);
+          // A box left without an address is not a link to anywhere.
+          if (!address && !(ann.targetPage !== null && pages[ann.targetPage])) break;
           const action =
             ann.targetPage !== null && pages[ann.targetPage]
               ? {
@@ -510,7 +528,7 @@ export async function bakeAnnotations(
                   Type: "Action",
                   S: "URI",
                   // pdf-lib writes the text as it is: escaped so a ")" or a backslash in the address can't end the string early.
-                  URI: PDFString.of((ann.url || "https://example.com").replace(/[\\()]/g, (c) => `\\${c}`)),
+                  URI: PDFString.of((address ?? "").replace(/[\\()]/g, (c) => `\\${c}`)),
                 };
           addRawAnnotation(doc, page, {
             Type: "Annot",
