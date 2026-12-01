@@ -304,6 +304,8 @@ msgs = {
   "removed": "ERROR: [youtube] abcdefghijk: Video unavailable. This video has been removed by the uploader",
   "rate_bare": "ERROR: [youtube] abcdefghijk: Video unavailable. This content isn't available, try again later.",
   "generic": "ERROR: [youtube] abcdefghijk: Something went wrong. Please try again later.",
+  "offline": "ERROR: [youtube] abcdefghijk: Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution> (caused by TransportError('<urlopen error [Errno -3] Temporary failure in name resolution>'))",
+  "timeout": "ERROR: [youtube] abcdefghijk: Unable to download webpage: The read operation timed out (caused by TransportError('The read operation timed out'))",
 }
 print(json.dumps({k: [worker.is_bot_check(m), worker.friendly_error(m)] for k, m in msgs.items()}))
 `], { env: { ...process.env, MEDIA_WORKER_SECRET: "x" }, stdio: ["ignore", "pipe", "ignore"] })
@@ -320,6 +322,11 @@ print(json.dumps({k: [worker.is_bot_check(m), worker.friendly_error(m)] for k, m
   check("a members-only video says so", /members only/.test(said.members[1]), JSON.stringify(said.members));
   check("YouTube's rate-limit wording alone still reads as one", /limiting downloads/.test(said.rate_bare[1]), JSON.stringify(said.rate_bare));
   check("any other \"try again later\" isn't taken for YouTube's rate limit", !/limiting downloads/.test(said.generic[1]), JSON.stringify(said.generic));
+  check(
+    "a site the worker can't reach isn't blamed on the link",
+    said.offline[1] === "YouTube isn't responding right now. Try again in a minute." && said.timeout[1] === said.offline[1],
+    JSON.stringify([said.offline, said.timeout])
+  );
   check("a removed video is still unavailable", said.removed[1] === "This video is unavailable.", JSON.stringify(said.removed));
   const noAuth = await fetch(`${W}/info`, { method: "POST", body: JSON.stringify({ url: MPD }) });
   check("/info requires the shared secret", noAuth.status === 401);

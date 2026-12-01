@@ -450,6 +450,19 @@ def is_bot_check(message: str) -> bool:
     return "not a bot" in m or ("sign in to confirm" in m and "your age" not in m)
 
 
+NETWORK_MESSAGE = "YouTube isn't responding right now. Try again in a minute."
+
+
+def is_network_error(message: str) -> bool:
+    """The worker couldn't reach the site at all: no connection, DNS, a proxy that's down."""
+    m = message.lower()
+    return any(s in m for s in (
+        "urlopen error", "timed out", "name resolution", "name or service not known", "getaddrinfo",
+        "connection refused", "connection reset", "connection aborted", "network is unreachable",
+        "tunnel connection failed", "unable to connect to proxy", "remote end closed connection",
+    ))
+
+
 def friendly_error(message: str, subject: str = "video", phase: str = "info", kind: str = "mp4") -> str:
     """A short message the visitor can act on. Operator advice goes to the log."""
     m = message.lower()
@@ -465,6 +478,9 @@ def friendly_error(message: str, subject: str = "video", phase: str = "info", ki
             or "rate-limited" in m or "http error 429" in m):
         print("YouTube rate-limited the worker's address; it lifts within the hour.", flush=True)
         return "YouTube is limiting downloads right now. Try again later."
+    if is_network_error(message):
+        # Not the link's fault: nothing came back from the site.
+        return NETWORK_MESSAGE
     if "live event will begin" in m or "premieres in" in m or "premiere will begin" in m:
         return "This video hasn't started yet. Try again once it's out."
     if "members-only" in m or "join this channel" in m:
@@ -684,6 +700,9 @@ class Handler(BaseHTTPRequestHandler):
                 body = {"error": friendly_error(str(e), subject)}
                 if is_bot_check(str(e)):
                     body["code"] = "bot"
+                elif body["error"] == NETWORK_MESSAGE:
+                    # A 422 would mark the link as wrong in the page.
+                    return self.json(502, body)
                 return self.json(422, body)
             except LinkError as e:
                 return self.json(422, {"error": str(e)})
