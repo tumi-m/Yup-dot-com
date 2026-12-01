@@ -1005,7 +1005,7 @@ export function PdfEditor({
             // A dot on phones, so the document name keeps its room.
             <span
               title="Unsaved"
-              className="h-2 w-2 shrink-0 rounded-full bg-amber-500 sm:h-auto sm:w-auto sm:bg-amber-100 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-medium sm:text-amber-700"
+              className="h-2 w-2 shrink-0 rounded-full bg-amber-500 sm:h-auto sm:w-auto sm:bg-amber-100 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-medium sm:text-amber-800"
             >
               <span className="sr-only sm:not-sr-only">Unsaved</span>
             </span>

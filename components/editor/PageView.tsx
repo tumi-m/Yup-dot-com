@@ -625,7 +625,7 @@ function FormFieldOverlay({
       <div style={style} className="pointer-events-none leading-none">
         <div
           style={{ ...inner, fontSize: choice ? fontSize : undefined }}
-          className={`flex h-full w-full overflow-hidden whitespace-nowrap rounded-sm border border-dashed border-muted-foreground/40 text-slate-600 ${
+          className={`flex h-full w-full overflow-hidden whitespace-nowrap rounded-sm border border-dashed border-muted-foreground/40 text-slate-700 ${
             choice ? "px-1" : "justify-center text-sm"
           } ${field.kind === "listbox" ? "items-start pt-0.5" : "items-center"}`}
         >
