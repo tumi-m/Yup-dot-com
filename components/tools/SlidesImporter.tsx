@@ -283,7 +283,7 @@ export function SlidesImporter({ tier, format }: { tier: Tier; format: "pdf" | "
             className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/5"
           >
             <label htmlFor="slides-url" className="mb-2 flex items-center gap-2 text-sm font-medium">
-              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-400 text-amber-950 shadow-sm">
+              <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-400 text-amber-900 shadow-sm">
                 <Presentation className="h-3.5 w-3.5" />
               </span>
               Google Slides link
