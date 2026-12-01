@@ -103,6 +103,9 @@ export function PageOrganizer({ mode, slug, tier }: { mode: PagesMode; slug: str
   const [sources, setSources] = useState<Source[]>([]);
   const history = useHistory<PlanItem[]>([]);
   const plan = history.state;
+  /** The pages as they are now, for a file that finishes loading after they changed. */
+  const planRef = useRef(plan);
+  planRef.current = plan;
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   /** Where Shift-click and Shift+arrows extend the selection from. */
   const [anchor, setAnchor] = useState<string | null>(null);
@@ -263,7 +266,6 @@ export function PageOrganizer({ mode, slug, tier }: { mode: PagesMode; slug: str
     setAdding(true);
     fail(null);
     const added: Source[] = [];
-    let next = plan;
     try {
       for (const file of files) {
         const loaded = await readPdf(file).catch((err) => {
@@ -275,7 +277,6 @@ export function PageOrganizer({ mode, slug, tier }: { mode: PagesMode; slug: str
           return;
         }
         added.push({ file, loaded, pages: loaded.numPages });
-        next = appendSource(next, sources.length + added.length - 1, loaded.numPages);
       }
     } catch (err) {
       added.forEach((s) => s.loaded.destroy());
@@ -285,10 +286,13 @@ export function PageOrganizer({ mode, slug, tier }: { mode: PagesMode; slug: str
       setAdding(false);
     }
     setSources([...sources, ...added]);
+    // After the pages as they are now: one moved, turned or deleted while the file was read stays that way.
+    const before = planRef.current;
+    const next = added.reduce((list, s, i) => appendSource(list, sources.length + i, s.pages), before);
     history.commit(next);
     const count = added.reduce((n, s) => n + s.pages, 0);
     say(`Added ${plural(count, "page")} at the end.`);
-    focusPage(next[plan.length]?.id);
+    focusPage(next[before.length]?.id);
   }
 
   function say(message: string) {
