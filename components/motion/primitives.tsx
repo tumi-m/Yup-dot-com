@@ -80,7 +80,7 @@ export function useAmbient<T extends HTMLElement>() {
 
 // One observer for every Reveal on the page.
 let revealObserver: IntersectionObserver | null = null;
-const revealCallbacks = new WeakMap<Element, (order: number) => void>();
+const revealCallbacks = new WeakMap<Element, (order: number | null) => void>();
 
 function observeReveal(el: Element, onShow: (order: number | null) => void) {
   revealObserver ??= new IntersectionObserver(
