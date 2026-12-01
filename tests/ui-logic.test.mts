@@ -17,6 +17,9 @@ import {
   SPRING,
   SPRING_LAYOUT,
   SPRING_POP,
+  REVEAL_ABOVE_PX,
+  RESTORE_HOLD_MS,
+  revealPassed,
   STAGGER,
   STAGGER_CAP,
   staggerDelay,
@@ -52,6 +55,10 @@ check("stagger steps by STAGGER", near(staggerDelay(3), 3 * STAGGER));
 check("stagger caps at STAGGER_CAP", near(staggerDelay(40), STAGGER_CAP * STAGGER) && staggerDelay(40) === staggerDelay(STAGGER_CAP));
 check("stagger custom step", near(staggerDelay(20, 0.025), STAGGER_CAP * 0.025));
 check("stagger ignores negatives", staggerDelay(-2) === 0);
+check("reveal: content already above the window shows without an entrance", revealPassed(-200) && revealPassed(0));
+check("reveal: content in or below the window still drifts in", !revealPassed(1) && !revealPassed(640));
+check("reveal: a jump past content is noticed however long the page", REVEAL_ABOVE_PX >= 50_000);
+check("Back and Forward stay instant long enough to put the page back, and no longer than a second", RESTORE_HOLD_MS >= 300 && RESTORE_HOLD_MS <= 1000);
 check("exits are never slower than entrances", DUR.fast <= DUR.base && DUR.tap < DUR.fast);
 check("duration scale", DUR.tap === 0.1 && DUR.fast === 0.15 && DUR.base === 0.24 && DUR.slow === 0.4 && DUR.hero === 0.6, DUR);
 check("a list's whole stagger fits in one entrance", staggerDelay(1000) <= DUR.base + 1e-9, staggerDelay(1000));

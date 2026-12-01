@@ -22,9 +22,12 @@ import {
   SHAKE_T,
   SHAKE_X,
   SPRING_POP,
+  REVEAL_ABOVE_PX,
+  RESTORE_HOLD_MS,
   STAGGER_FLOW,
   STAGGER_HERO,
   SUCCESS,
+  revealPassed,
   staggerDelay,
 } from "./tokens";
 
@@ -32,6 +35,24 @@ export * from "./tokens";
 
 /** Honours the OS "reduce motion" setting for every motion component below. */
 export function MotionProvider({ children }: { children: React.ReactNode }) {
+  // Back and Forward put the page where it was at once. The glide between
+  // places on a page (scroll-behavior in globals.css) would otherwise animate
+  // the browser's scroll restoration from the top, through every reveal.
+  useEffect(() => {
+    const root = document.documentElement;
+    let timer = 0;
+    const onPop = () => {
+      root.style.scrollBehavior = "auto";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => root.style.removeProperty("scroll-behavior"), RESTORE_HOLD_MS);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.clearTimeout(timer);
+      root.style.removeProperty("scroll-behavior");
+    };
+  }, []);
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
@@ -61,18 +82,21 @@ export function useAmbient<T extends HTMLElement>() {
 let revealObserver: IntersectionObserver | null = null;
 const revealCallbacks = new WeakMap<Element, (order: number) => void>();
 
-function observeReveal(el: Element, onShow: (order: number) => void) {
+function observeReveal(el: Element, onShow: (order: number | null) => void) {
   revealObserver ??= new IntersectionObserver(
     (entries) => {
       let order = 0;
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        revealCallbacks.get(entry.target)?.(order++);
+        // null: already scrolled past, so it shows without an entrance.
+        revealCallbacks.get(entry.target)?.(revealPassed(entry.boundingClientRect.bottom) ? null : order++);
         revealCallbacks.delete(entry.target);
         revealObserver?.unobserve(entry.target);
       }
     },
-    { rootMargin: "0px 0px -40px 0px" }
+    // Open upwards without limit, so content jumped past (End, a link to a
+    // place lower on the page, a restored scroll position) is noticed too.
+    { rootMargin: `${REVEAL_ABOVE_PX}px 0px -40px 0px` }
   );
   revealCallbacks.set(el, onShow);
   revealObserver.observe(el);
@@ -105,6 +129,10 @@ export function Reveal({
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     el.dataset.reveal = "pending";
     return observeReveal(el, (order) => {
+      if (order === null) {
+        delete el.dataset.reveal;
+        return;
+      }
       el.style.setProperty("--reveal-delay", `${staggerDelay(order, STAGGER_FLOW, 5)}s`);
       el.dataset.reveal = "shown";
     });
