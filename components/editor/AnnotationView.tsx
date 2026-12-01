@@ -366,6 +366,8 @@ function Content({
     e.stopPropagation();
     onDone("done");
   };
+  // A note's words are typed at 16px or more and scaled down to the page.
+  const noteK = 9 * scale < 16 ? 16 / (9 * scale) : 1;
   switch (ann.type) {
     case "text":
       return <TextBody ann={ann} scale={scale} selected={selected} interactive={interactive} onChange={onChange} onCommit={onCommit} onKeyDown={leave} />;
@@ -405,31 +407,50 @@ function Content({
       );
 
     case "note":
+      // Sized in points like the saved note (8 pt heading, 9 pt words on 11 pt
+      // lines), so the words wrap at any zoom where they will in the file.
       return (
         <div
           className="flex h-full w-full flex-col overflow-hidden rounded-sm border shadow-sm"
           style={{ borderColor: ann.color, background: `${ann.color}33` }}
         >
           <div
-            className="px-1.5 py-0.5 text-[10px] font-semibold text-black/70"
-            style={{ background: ann.color }}
+            className="flex shrink-0 items-center font-semibold text-black/70"
+            style={{ background: ann.color, height: 14 * scale, fontSize: 8 * scale, paddingLeft: 5 * scale }}
           >
             Note
           </div>
-          <textarea
-            value={ann.text}
-            // A burst of typing is one undo step of its own.
-            onChange={(e) => onCommit({ ...ann, text: e.target.value }, true)}
-            // With a drawing tool chosen, a drag may start over the text.
-            onPointerDown={(e) => selected && interactive && e.stopPropagation()}
-            onKeyDown={leave}
-            readOnly={!interactive}
-            // Reached through the note itself (Enter), so it isn't a second Tab stop.
-            tabIndex={-1}
-            aria-label="Comment"
-            placeholder="Add a comment…"
-            className="flex-1 resize-none border-none bg-transparent p-1.5 text-[11px] leading-snug outline-none"
-          />
+          {/* Typed at 16px or more and scaled down to the page, so phones don't zoom in on focus. */}
+          <div className="relative min-h-0 flex-1">
+            <textarea
+              value={ann.text}
+              // A burst of typing is one undo step of its own. The note grows
+              // with its words: the saved note leaves out lines below its box.
+              onChange={(e) => {
+                const needed = Math.ceil(14 + e.target.scrollHeight / noteK / scale);
+                onCommit({ ...ann, text: e.target.value, height: Math.max(ann.height, needed) }, true);
+              }}
+              // With a drawing tool chosen, a drag may start over the text.
+              onPointerDown={(e) => selected && interactive && e.stopPropagation()}
+              onKeyDown={leave}
+              readOnly={!interactive}
+              // Reached through the note itself (Enter), so it isn't a second Tab stop.
+              tabIndex={-1}
+              aria-label="Comment"
+              placeholder="Add a comment…"
+              className="absolute left-0 top-0 block resize-none overflow-hidden border-none bg-transparent outline-none"
+              style={{
+                width: `${100 * noteK}%`,
+                height: `${100 * noteK}%`,
+                transform: noteK === 1 ? undefined : `scale(${1 / noteK})`,
+                transformOrigin: "0 0",
+                fontSize: 9 * scale * noteK,
+                lineHeight: `${11 * scale * noteK}px`,
+                padding: `${3 * scale * noteK}px ${5 * scale * noteK}px`,
+                fontFamily: "Helvetica, Arial, sans-serif",
+              }}
+            />
+          </div>
         </div>
       );
 
