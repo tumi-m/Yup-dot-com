@@ -6,9 +6,11 @@ import Script from "next/script";
 import { Cookie } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  CONSENT_KEY,
   OPEN_CONSENT_EVENT,
   applyConsent,
   clearGaCookies,
+  hiddenUnderBanner,
   readConsent,
   saveConsent,
   type ConsentChoice,
@@ -41,8 +43,23 @@ export function Analytics({ gaId }: { gaId: string }) {
       setReopened(true);
       setOpen(true);
     };
+    // A choice made in another tab holds here too: declining there stops
+    // this tab's analytics at once, and the banner doesn't ask again.
+    const fromOtherTab = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== CONSENT_KEY) return;
+      const choice = readConsent();
+      if (!choice) return;
+      if (applyConsent(choice, gaId)) setLoad(true);
+      else clearGaCookies();
+      setOpen(false);
+      setReopened(false);
+    };
     window.addEventListener(OPEN_CONSENT_EVENT, reopen);
-    return () => window.removeEventListener(OPEN_CONSENT_EVENT, reopen);
+    window.addEventListener("storage", fromOtherTab);
+    return () => {
+      window.removeEventListener(OPEN_CONSENT_EVENT, reopen);
+      window.removeEventListener("storage", fromOtherTab);
+    };
   }, [gaId]);
 
   // Reopened from "Cookie settings": move focus into the banner.
@@ -69,6 +86,27 @@ export function Analytics({ gaId }: { gaId: string }) {
       el.removeEventListener("animationend", measure);
       root.style.removeProperty("--consent-space");
     };
+  }, [open]);
+
+  // Tabbing through the page behind the banner: a control that takes focus
+  // under it is scrolled clear, so the focus ring is never hidden.
+  useEffect(() => {
+    const el = banner.current;
+    if (!open || !el) return;
+    const onFocus = (e: FocusEvent) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement) || el.contains(target)) return;
+      // Fixed layers (dialogs, the header) don't move with the page.
+      if (target.closest('[role="dialog"], [role="alertdialog"], header')) return;
+      // After the browser has done its own scrolling for the focus.
+      requestAnimationFrame(() => {
+        if (document.activeElement !== target) return;
+        const by = hiddenUnderBanner(target.getBoundingClientRect(), el.getBoundingClientRect());
+        if (by > 0) window.scrollBy({ top: by, behavior: "instant" });
+      });
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
   }, [open]);
 
   function close() {
