@@ -148,6 +148,9 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
   const [error, setError] = useState<string | null>(null);
   /** The error is about the link itself, so the field is marked with it (not a server that's down, or a blocked paste). */
   const [linkError, setLinkError] = useState(false);
+  /** Thumbnails that failed to load: their grey box stays, without a broken-image mark. */
+  const [badThumbs, setBadThumbs] = useState<Set<string>>(new Set());
+  const thumbFailed = (id: string) => setBadThumbs((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const [limitHit, setLimitHit] = useState(false);
   const [upsell, setUpsell] = useState<UpsellReason | null>(null);
 
@@ -608,17 +611,16 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
             {/* Header */}
             <div className="flex items-start gap-4 p-5">
               <div className="relative h-16 w-24 shrink-0 sm:h-20 sm:w-32">
-                {entries.slice(0, 3).reverse().map((x, i, arr) => (
+                {entries.slice(0, 3).reverse().map((x, i, arr) => {
+                  const card = {
+                    className: "absolute inset-0 h-full w-full rounded-xl bg-secondary object-cover shadow-md ring-1 ring-border",
+                    style: { transform: `translate(${(arr.length - 1 - i) * -6}px, ${(arr.length - 1 - i) * -6}px)`, opacity: 1 - (arr.length - 1 - i) * 0.25 },
+                  };
+                  // A thumbnail that didn't load: its card stays, plain.
+                  if (badThumbs.has(x.id)) return <span key={x.id} {...card} />;
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={x.id}
-                    src={x.thumbnail}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 h-full w-full rounded-xl bg-secondary object-cover shadow-md ring-1 ring-border"
-                    style={{ transform: `translate(${(arr.length - 1 - i) * -6}px, ${(arr.length - 1 - i) * -6}px)`, opacity: 1 - (arr.length - 1 - i) * 0.25 }}
-                  />
-                ))}
+                  return <img key={x.id} src={x.thumbnail} alt="" referrerPolicy="no-referrer" onError={() => thumbFailed(x.id)} {...card} />;
+                })}
               </div>
               <div className="min-w-0 flex-1">
                 <h2 id="playlist-title" className="line-clamp-2 font-semibold leading-snug">
@@ -688,7 +690,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
                         aria-label={q.locked ? `${q.height}p (Pro)` : `${q.height}p`}
                         onClick={() => (q.locked ? setUpsell("quality") : setHeight(q.height))}
                         className={cn(
-                          "relative h-11 rounded-xl border px-2.5 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                          "relative h-11 rounded-xl border px-2.5 text-sm font-semibold tabular-nums transition-colors max-[359px]:px-0.5 max-[359px]:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
                           height === q.height && !q.locked
                             ? "border-primary bg-primary text-primary-foreground shadow-md shadow-primary/25"
                             : "border-border bg-background hover:border-primary/50"
@@ -712,7 +714,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
               <label className="flex min-h-11 cursor-pointer items-center gap-3 px-2 text-sm font-medium">
                 <input
                   type="checkbox"
-                  className="h-5 w-5 cursor-pointer rounded accent-primary"
+                  className="h-5 w-5 shrink-0 cursor-pointer rounded accent-primary"
                   checked={allSelected}
                   disabled={running}
                   ref={(el) => {
@@ -763,7 +765,9 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
                       </span>
                       <span className="relative h-9 w-16 shrink-0 overflow-hidden rounded-md bg-secondary">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={x.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                        {!badThumbs.has(x.id) && (
+                          <img src={x.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => thumbFailed(x.id)} className="h-full w-full object-cover" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-sm leading-snug">{x.title}</span>
