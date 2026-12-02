@@ -360,7 +360,7 @@ export function SlidesImporter({ tier, format }: { tier: Tier; format: "pdf" | "
               </div>
             ) : (
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <Button type="submit" size="lg" className="h-12 flex-1 shadow-lg shadow-primary/25" disabled={!url.trim()}>
+                <Button type="submit" size="lg" className="h-12 shadow-lg shadow-primary/25 sm:flex-1" disabled={!url.trim()}>
                   <Download /> Download {ext}
                 </Button>
                 {format === "pptx" && (
