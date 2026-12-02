@@ -411,6 +411,8 @@ check("edits: guest and free 1 a day, pro and team unlimited",
   const { readFileSync } = await import("node:fs");
   const editor = readFileSync(new URL("../components/editor/PdfEditor.tsx", import.meta.url), "utf8");
   check("the editor checks before it marks or refuses", /if \(planNotSeen\(tier, grant\)\) \{\s*toast\(PLAN_NOT_SEEN, "error"\);\s*return null;\s*\}\s*if \(!grant\.allowed\)/.test(editor));
+  const deck = readFileSync(new URL("../components/tools/PptxEditor.tsx", import.meta.url), "utf8");
+  check("so does the slide editor", /if \(planNotSeen\(tier, grant\)\) \{\s*setError\(PLAN_NOT_SEEN\);\s*return null;\s*\}\s*if \(!grant\.allowed\)/.test(deck));
 }
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);

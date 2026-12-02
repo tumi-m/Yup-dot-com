@@ -31,7 +31,7 @@ import { slideProgressNote } from "./progress-note";
 import { SlideView } from "@/components/slides/SlideView";
 import { downloadBlob } from "@/lib/download";
 import { trackToolUsed } from "@/lib/analytics";
-import { documentFingerprint, EditCheckError, requestEdit, WATERMARK_TEXT } from "@/lib/edit-usage";
+import { documentFingerprint, EditCheckError, PLAN_NOT_SEEN, planNotSeen, requestEdit, WATERMARK_TEXT } from "@/lib/edit-usage";
 import { formatLimitBytes, limitsFor, type Tier } from "@/lib/limits";
 import { fileToHandoff, handoffToFile, takeHandoff, tryHandoff } from "@/lib/local-store";
 import { useUnsavedGuard } from "@/lib/editor/unsaved-guard";
@@ -613,6 +613,11 @@ export function PptxEditor({ tier }: { tier: Tier }) {
   async function authorizeEdit(bytes: Uint8Array) {
     try {
       const grant = await requestEdit(await documentFingerprint(bytes));
+      // Signed out (or the plan ended) since the editor opened: no marked file, no silent stop.
+      if (planNotSeen(tier, grant)) {
+        setError(PLAN_NOT_SEEN);
+        return null;
+      }
       if (!grant.allowed) {
         setUpsell("edits");
         return null;
