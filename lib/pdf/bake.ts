@@ -1,4 +1,6 @@
 import {
+  LineCapStyle,
+  LineJoinStyle,
   PDFDocument,
   PDFField,
   PDFFont,
@@ -8,9 +10,16 @@ import {
   StandardFonts,
   concatTransformationMatrix,
   degrees,
+  lineTo,
+  moveTo,
   popGraphicsState,
   pushGraphicsState,
   rgb,
+  setLineCap,
+  setLineJoin,
+  setLineWidth,
+  setStrokingColor,
+  stroke,
   type PDFRef,
 } from "pdf-lib";
 import type { Annotation, TextEditAnnotation } from "@/lib/editor/types";
@@ -93,7 +102,7 @@ function hex(color: string) {
 /**
  * The standard fonts are WinAnsi-encoded (Latin-1 and ’ “ ” – — €) and throw
  * on characters they cannot represent, so replace those rather than failing
- * an export. Line breaks and spaces stay for wrapping.
+ * an export. Line breaks and spaces stay for wrapping; a tab is four spaces.
  */
 function safeText(text: string, font: PDFFont): string {
   const drawable = (ch: string) => {
@@ -104,9 +113,14 @@ function safeText(text: string, font: PDFFont): string {
       return false;
     }
   };
-  return Array.from(text, (ch) => (/\s/.test(ch) || drawable(ch) ? ch : "?")).join("");
+  const plain = text.replace(/\r\n?/g, "\n").replace(/\t/g, "    ");
+  return Array.from(plain, (ch) => (ch === "\n" || ch === " " ? ch : /\s/.test(ch) ? " " : drawable(ch) ? ch : "?")).join("");
 }
 
+/**
+ * Wraps as the editor's text box does: runs of spaces and a line's
+ * indentation are kept, and only the spaces a line breaks at are dropped.
+ */
 function wrapText(
   text: string,
   font: PDFFont,
@@ -114,19 +128,15 @@ function wrapText(
   maxWidth: number
 ): string[] {
   const lines: string[] = [];
-  const fits = (s: string) => font.widthOfTextAtSize(s, size) <= maxWidth;
+  const fits = (s: string) => font.widthOfTextAtSize(s.trimEnd(), size) <= maxWidth;
   for (const paragraph of safeText(text, font).split("\n")) {
-    if (!paragraph) {
-      lines.push("");
-      continue;
-    }
     let line = "";
-    for (const word of paragraph.split(/\s+/)) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (fits(candidate) || !line) {
-        line = candidate;
+    // Each word with the spaces after it; spaces that start a line on their own.
+    for (const word of paragraph.match(/\S+\s*|\s+/g) ?? [""]) {
+      if (!line || fits(line + word)) {
+        line += word;
       } else {
-        lines.push(line);
+        lines.push(line.trimEnd());
         line = word;
       }
       // A word wider than the box (a long link) breaks between letters, as
@@ -140,9 +150,24 @@ function wrapText(
         line = chars.join("");
       }
     }
-    if (line) lines.push(line);
+    lines.push(line.trimEnd());
   }
   return lines;
+}
+
+/**
+ * The address a link box opens, from what was typed: "example.org" gets
+ * https:// (without a scheme a reader takes it for a file next to the PDF and
+ * the link does nothing), an email address gets mailto:. Null when nothing
+ * was typed, or it would run a script: no link is made then.
+ */
+export function linkAddress(typed: string): string | null {
+  const url = typed.trim();
+  if (!url) return null;
+  if (/^(javascript|vbscript|data):/i.test(url)) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[^/@\s:]+:\d+(\/|$)/.test(url)) return url;
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(url)) return `mailto:${url}`;
+  return `https://${url.replace(/^\/\//, "")}`;
 }
 
 /** Append a raw annotation dictionary to a page's /Annots array. */
@@ -281,16 +306,20 @@ export async function bakeAnnotations(
 
         case "draw": {
           if (ann.points.length < 2) break;
-          for (let i = 1; i < ann.points.length; i++) {
-            const a = ann.points[i - 1];
-            const b = ann.points[i];
-            page.drawLine({
-              start: { x: ann.x + a.x, y: ph - (ann.y + a.y) },
-              end: { x: ann.x + b.x, y: ph - (ann.y + b.y) },
-              thickness: ann.strokeWidth,
-              color: hex(ann.color),
-            });
-          }
+          // One path with round ends and corners, as the editor draws it:
+          // separate segments leave notches at every turn of a thick stroke.
+          const [first, ...rest] = ann.points;
+          page.pushOperators(
+            pushGraphicsState(),
+            setStrokingColor(hex(ann.color)),
+            setLineWidth(ann.strokeWidth),
+            setLineCap(LineCapStyle.Round),
+            setLineJoin(LineJoinStyle.Round),
+            moveTo(ann.x + first.x, ph - (ann.y + first.y)),
+            ...rest.map((p) => lineTo(ann.x + p.x, ph - (ann.y + p.y))),
+            stroke(),
+            popGraphicsState()
+          );
           break;
         }
 
@@ -314,11 +343,21 @@ export async function bakeAnnotations(
         case "note": {
           // Flattened sticky note: coloured panel, header strip, wrapped body.
           const headerHeight = 14;
+          // Other scripts as a picture of the text, as for text boxes.
+          const img =
+            /[^\x00-\xFF]/.test(ann.text) && typeof document !== "undefined"
+              ? await renderTextImage(ann.text, 9, "#1a1a1a", false, ann.width - 10)
+              : null;
+          const lines = img ? [] : wrapText(ann.text, helvetica, 9, ann.width - 10);
+          // Tall enough for every line: a note made narrower after it was
+          // written would otherwise lose its last lines.
+          const height = Math.max(ann.height, headerHeight + (img ? img.height + 6 : lines.length * 11 + 6));
+          const low = ph - ann.y - height;
           page.drawRectangle({
             x: ann.x,
-            y: bottom,
+            y: low,
             width: ann.width,
-            height: ann.height,
+            height,
             color: hex(ann.color),
             opacity: 0.22,
             borderColor: hex(ann.color),
@@ -326,7 +365,7 @@ export async function bakeAnnotations(
           });
           page.drawRectangle({
             x: ann.x,
-            y: bottom + ann.height - headerHeight,
+            y: low + height - headerHeight,
             width: ann.width,
             height: headerHeight,
             color: hex(ann.color),
@@ -334,38 +373,30 @@ export async function bakeAnnotations(
           });
           page.drawText("Note", {
             x: ann.x + 5,
-            y: bottom + ann.height - headerHeight + 4,
+            y: low + height - headerHeight + 4,
             size: 8,
             font: helveticaBold,
             color: rgb(0.15, 0.12, 0.05),
           });
-          // Other scripts as a picture of the text, as for text boxes.
-          if (/[^\x00-\xFF]/.test(ann.text) && typeof document !== "undefined") {
-            const img = await renderTextImage(ann.text, 9, "#1a1a1a", false, ann.width - 10, ann.height - headerHeight - 4);
-            if (img) {
-              const embedded = await doc.embedPng(img.png);
-              // Its first baseline where Helvetica's would be.
-              page.drawImage(embedded, {
-                x: ann.x + 5,
-                y: bottom + ann.height - headerHeight - 3 - img.height,
-                width: img.width,
-                height: img.height,
-              });
-              break;
-            }
+          if (img) {
+            const embedded = await doc.embedPng(img.png);
+            // Its first baseline where Helvetica's would be.
+            page.drawImage(embedded, {
+              x: ann.x + 5,
+              y: low + height - headerHeight - 3 - img.height,
+              width: img.width,
+              height: img.height,
+            });
+            break;
           }
-          const lines = wrapText(ann.text, helvetica, 9, ann.width - 10);
           lines.forEach((line, i) => {
-            const y = bottom + ann.height - headerHeight - 12 - i * 11;
-            if (y > bottom + 2) {
-              page.drawText(line, {
-                x: ann.x + 5,
-                y,
-                size: 9,
-                font: helvetica,
-                color: rgb(0.1, 0.1, 0.1),
-              });
-            }
+            page.drawText(line, {
+              x: ann.x + 5,
+              y: low + height - headerHeight - 12 - i * 11,
+              size: 9,
+              font: helvetica,
+              color: rgb(0.1, 0.1, 0.1),
+            });
           });
           break;
         }
@@ -385,12 +416,16 @@ export async function bakeAnnotations(
             break;
           }
 
+          // The editor draws the outline inside the box; pdf-lib centres it on
+          // the edge, so the saved shape would be a stroke width bigger.
+          const inset = Math.min(ann.strokeWidth, ann.width, ann.height) / 2;
+
           if (ann.shape === "rect") {
             page.drawRectangle({
-              x: ann.x,
-              y: bottom,
-              width: ann.width,
-              height: ann.height,
+              x: ann.x + inset,
+              y: bottom + inset,
+              width: ann.width - 2 * inset,
+              height: ann.height - 2 * inset,
               borderColor: stroke,
               borderWidth: ann.strokeWidth,
               color: fill,
@@ -404,8 +439,8 @@ export async function bakeAnnotations(
             page.drawEllipse({
               x: ann.x + ann.width / 2,
               y: bottom + ann.height / 2,
-              xScale: Math.max(1, ann.width / 2),
-              yScale: Math.max(1, ann.height / 2),
+              xScale: Math.max(0.5, ann.width / 2 - inset),
+              yScale: Math.max(0.5, ann.height / 2 - inset),
               borderColor: stroke,
               borderWidth: ann.strokeWidth,
               color: fill,
@@ -428,6 +463,8 @@ export async function bakeAnnotations(
             thickness: ann.strokeWidth,
             color: stroke,
             opacity: ann.opacity,
+            // Round ends, as the editor draws them.
+            lineCap: LineCapStyle.Round,
           });
 
           if (ann.shape === "arrow") {
@@ -443,6 +480,7 @@ export async function bakeAnnotations(
                 thickness: ann.strokeWidth,
                 color: stroke,
                 opacity: ann.opacity,
+                lineCap: LineCapStyle.Round,
               });
             }
           }
@@ -478,6 +516,9 @@ export async function bakeAnnotations(
         case "link": {
           const r = userRect(ann.x, bottom, ann.width, ann.height);
           const rect = [r.x, r.y, r.x + r.width, r.y + r.height];
+          const address = linkAddress(ann.url);
+          // A box left without an address is not a link to anywhere.
+          if (!address && !(ann.targetPage !== null && pages[ann.targetPage])) break;
           const action =
             ann.targetPage !== null && pages[ann.targetPage]
               ? {
@@ -489,7 +530,7 @@ export async function bakeAnnotations(
                   Type: "Action",
                   S: "URI",
                   // pdf-lib writes the text as it is: escaped so a ")" or a backslash in the address can't end the string early.
-                  URI: PDFString.of((ann.url || "https://example.com").replace(/[\\()]/g, (c) => `\\${c}`)),
+                  URI: PDFString.of((address ?? "").replace(/[\\()]/g, (c) => `\\${c}`)),
                 };
           addRawAnnotation(doc, page, {
             Type: "Annot",

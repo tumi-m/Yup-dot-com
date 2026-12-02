@@ -81,6 +81,17 @@ export function planOnCards(current: PlanId | undefined, billing: Billing): Plan
   return billing?.source === "tester" ? billing.base.plan : current;
 }
 
+/**
+ * The Free card's button label for someone on a paid plan, or null when
+ * Free is their plan or nobody is signed in. Free is part of what they
+ * have: "Start free" there read as a way to switch down, and only opened
+ * the dashboard.
+ */
+export function freeCardIncluded(current: PlanId | undefined, billing: Billing): string | null {
+  const cur = planOnCards(current, billing);
+  return cur && cur !== "free" ? `Included in ${PLANS[cur].name}` : null;
+}
+
 /** What a paid plan's card offers someone on `current` (undefined when signed out). */
 export function cardOffer(plan: PaidPlanId, current: PlanId | undefined, billing: Billing): CardOffer {
   const cur = planOnCards(current, billing) ?? "free";

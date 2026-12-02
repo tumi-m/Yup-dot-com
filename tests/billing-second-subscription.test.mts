@@ -253,6 +253,38 @@ const renewal = (reference: string, paidAt: string) => ({ status: "success", ref
     /if \(input\.mode === "subscription"\) \{\s*const pending = await getPendingCheckout/.test(checkout) && /savePendingCheckout\(account\.user\.id/.test(checkout));
 }
 
+// ---------- Two first charges at once, and the note for the second fails ----------
+// The first has claimed the start and is still writing the row. The second
+// can't be noted (the database hiccups), so Paystack delivers it again. The
+// failed try must not give up the first one's claim: the redelivery would
+// then start a second subscription beside it.
+{
+  const s = setup();
+  const store = s.deps.store;
+  const write = store.updateRow.bind(store);
+  let letWrite = () => {};
+  const held = new Promise<void>((resolve) => (letWrite = resolve));
+  store.updateRow = async (id, patch) => { await held; return write(id, patch); };
+  const note = store.recordDuplicateStart!.bind(store);
+  let hiccup = true;
+  store.recordDuplicateStart = async (d) => { if (hiccup) { hiccup = false; throw new Error("database unavailable"); } return note(d); };
+
+  const A = s.deliver("charge.success", first(ref("e"), "2026-11-01T08:00:00Z"));
+  await new Promise((r) => setTimeout(r, 5));
+  const B1 = await s.deliver("charge.success", first(ref("f"), "2026-11-01T08:00:01Z")).then((r) => r.status, () => "threw");
+  // (Applied by mistake, it would be waiting to write the row like the first.)
+  const B2 = await Promise.race([
+    s.deliver("charge.success", first(ref("f"), "2026-11-01T08:00:01Z")).then((r) => r, () => ({ status: "threw" })),
+    new Promise<{ status: string }>((r) => setTimeout(() => r({ status: "went on to start a subscription" }), 50)),
+  ]);
+  letWrite();
+  const a = await A;
+  check("the first charge starts Pro", a.status === "applied" && s.live().plan === "pro", a);
+  check("the second's failed try asks for a redelivery", B1 === "threw" || B1 === "retry", B1);
+  check("the redelivered second isn't applied beside the first", B2.status === "ignored" && (B2 as { reason: string }).reason === DUPLICATE_START, B2);
+  check("…and is kept for a refund", s.seconds.has(ref("f")) && !s.seconds.has(ref("e")));
+}
+
 if (failed) {
   console.log(`\n${failed} check(s) failed`);
   process.exit(1);

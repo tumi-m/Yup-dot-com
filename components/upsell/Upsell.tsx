@@ -229,7 +229,7 @@ export function UpgradeDialog({
         className="max-w-md overflow-x-hidden p-0"
         closeClassName="text-white/90 hover:bg-white/15 hover:text-white focus-visible:ring-white"
       >
-        <div className="relative bg-gradient-to-br from-violet-600 via-fuchsia-600 to-amber-500 px-6 pb-8 pt-7 text-white">
+        <div className="relative bg-gradient-to-br from-indigo-600 via-coral-600 to-amber-600 px-6 pb-8 pt-7 text-white">
           <motion.div
             initial={{ scale: 0.6, rotate: -12 }}
             animate={{ scale: 1, rotate: 0 }}
@@ -240,7 +240,7 @@ export function UpgradeDialog({
           </motion.div>
           <DialogHeader className="text-left">
             <DialogTitle className="text-xl text-white">{copy.title}</DialogTitle>
-            <DialogDescription className="text-white/85">{paidNote ?? copy.body(tier)}</DialogDescription>
+            <DialogDescription className="text-white">{paidNote ?? copy.body(tier)}</DialogDescription>
           </DialogHeader>
         </div>
         <div className="space-y-5 px-6 pb-6">

@@ -38,6 +38,22 @@ export function quickFindGroups(query: string, tools: ToolMeta[], my: MyTools): 
   ];
 }
 
+/**
+ * How many tools match the search in all, when that is more than the list
+ * shows; 0 otherwise. The list then ends with a link to the rest, so a tool
+ * past the cut isn't taken for missing.
+ */
+export function matchesBeyondList(query: string, tools: ToolMeta[]): number {
+  if (!query.trim()) return 0;
+  const all = filterTools(tools, "all", query).length;
+  return all > MAX_RESULTS ? all : 0;
+}
+
+/** The full tool list, searched for `query`. */
+export function allMatchesHref(query: string): string {
+  return `/tools?q=${encodeURIComponent(query.trim())}`;
+}
+
 /** The groups' tools in the order the arrow keys move through them. */
 export function flatTools(groups: QuickFindGroup[]): ToolMeta[] {
   return groups.flatMap((g) => g.tools);
@@ -68,12 +84,29 @@ interface KeyLike {
   shiftKey: boolean;
 }
 
-/** Ctrl+K, or ⌘K on a Mac. Not with Alt or Shift, which other shortcuts use. */
-export function isQuickFindShortcut(e: KeyLike): boolean {
-  return e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+const APPLE = /mac|iphone|ipad|ipod/i;
+
+/**
+ * Ctrl+K, or ⌘K on a Mac. Not with Alt or Shift, which other shortcuts use.
+ * With the device's `platform` given, only its own: on a Mac Ctrl+K in a
+ * text box deletes to the end of the line, and stays that.
+ */
+export function isQuickFindShortcut(e: KeyLike, platform?: string): boolean {
+  if (e.key.toLowerCase() !== "k" || e.altKey || e.shiftKey) return false;
+  if (platform === undefined) return e.ctrlKey || e.metaKey;
+  return APPLE.test(platform) ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+}
+
+/**
+ * Whether the shortcut opens the search now. Not over another open dialog
+ * (a delete confirmation, the upgrade prompt): what is behind a dialog is
+ * out of reach until it closes.
+ */
+export function opensQuickFind(open: boolean, otherDialogOpen: boolean): boolean {
+  return open || !otherDialogOpen;
 }
 
 /** How the shortcut is written for this device. */
 export function shortcutLabel(platform: string): string {
-  return /mac|iphone|ipad|ipod/i.test(platform) ? "⌘K" : "Ctrl K";
+  return APPLE.test(platform) ? "⌘K" : "Ctrl K";
 }

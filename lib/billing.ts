@@ -528,6 +528,7 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
   const key = `charge:${tx.reference}`;
   if (!(await deps.store.claimEvent(key, "charge.success"))) return { status: "duplicate", key };
   let startKey: string | null = null;
+  let startClaimed = false;
   try {
     const row = await deps.store.getRow(userId);
     if (!row) throw new Error(`No profile for ${userId}`);
@@ -542,7 +543,10 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
     startKey = sold?.mode === "subscription"
       ? `start:${userId}:${row.subscription_status ?? "none"}:${row.current_period_end ?? "none"}:${row.paystack_subscription_code ?? "none"}`
       : null;
-    if (sold?.mode === "subscription" && (hasLiveSubscription(row, now) || !(await deps.store.claimEvent(startKey!, "subscription.start")))) {
+    // Only a claim this call made is given up if it fails below: the
+    // other charge's claim is what keeps this one from starting beside it.
+    startClaimed = sold?.mode === "subscription" && !hasLiveSubscription(row, now) && (await deps.store.claimEvent(startKey!, "subscription.start"));
+    if (sold?.mode === "subscription" && !startClaimed) {
       await deps.store.recordDuplicateStart?.({ reference: tx.reference, userId, plan: kind.plan, card: cardOf(tx), amount, reason: "second" });
       console.error(
         `Billing: a second ${kind.plan} subscription was paid while one is live (account ${userId}). ` +
@@ -615,7 +619,7 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
     return { status: "applied", userId, key };
   } catch (err) {
     await deps.store.releaseEvent(key);
-    if (startKey) await deps.store.releaseEvent(startKey);
+    if (startKey && startClaimed) await deps.store.releaseEvent(startKey);
     throw err;
   }
 }

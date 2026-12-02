@@ -29,6 +29,23 @@ function toLogin(): null {
   return null;
 }
 
+/**
+ * Back from Paystack, a browser can show this page as it was left (its
+ * back-forward cache): the button that sent it there still spinning, and
+ * every other one switched off. `reset` clears that when the page returns.
+ */
+export function useResetOnReturn(reset: () => void) {
+  const latest = useRef(reset);
+  latest.current = reset;
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) latest.current();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+}
+
 /** Sends the browser to Paystack checkout. Resolves with an error message on failure. */
 export async function startCheckout(body: CheckoutRequest): Promise<string | null> {
   trackBeginCheckout(body);
@@ -55,6 +72,7 @@ export function ManageBillingButton({ label = "Manage subscription", variant = "
 }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useResetOnReturn(() => setLoading(false));
 
   async function open() {
     if (loading) return;
@@ -88,6 +106,7 @@ export function ManageBillingButton({ label = "Manage subscription", variant = "
 export function ExtendButtons({ plan, display }: { plan: PaidPlanId; display?: PriceDisplay }) {
   const [loading, setLoading] = useState<1 | 12 | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useResetOnReturn(() => setLoading(null));
 
   async function extend(months: 1 | 12) {
     if (loading !== null) return;
@@ -104,7 +123,14 @@ export function ExtendButtons({ plan, display }: { plan: PaidPlanId; display?: P
     <div>
       <div className="flex flex-wrap items-center gap-2">
         {([1, 12] as const).map((m) => (
-          <Button key={m} variant={m === 12 ? "default" : "outline"} aria-disabled={loading !== null || undefined} onClick={() => extend(m)}>
+          <Button
+            key={m}
+            variant={m === 12 ? "default" : "outline"}
+            // A long local price (Rp 1.810.900) wraps on a narrow phone instead of leaving the card.
+            className="h-auto min-h-10 max-w-full whitespace-normal py-2"
+            aria-disabled={loading !== null || undefined}
+            onClick={() => extend(m)}
+          >
             {loading === m && <Loader2 className="motion-safe:animate-spin" />}
             Extend {m === 1 ? "1 month" : "1 year"} · {displayPrice(display, prepaidPrice(plan, m))}
           </Button>
@@ -296,6 +322,8 @@ export function TeamSeats({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: value }),
       });
+      // Signed out since the page opened: log in, then back here.
+      if (res.status === 401) return void toLogin();
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Couldn't update seats.");
       const next = (data.members as { email: string }[]).map((m) => m.email);

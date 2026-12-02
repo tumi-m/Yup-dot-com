@@ -20,12 +20,12 @@
 }
 .pdfwizard-btn:hover,
 .pdfwizard-btn[aria-expanded="true"] {
-  color: rgb(124, 58, 237);
-  background: rgba(124, 58, 237, 0.12);
+  color: rgb(91, 120, 250);
+  background: rgba(91, 120, 250, 0.14);
 }
 .pdfwizard-btn:focus-visible,
 .pdfwizard-item:focus-visible {
-  outline: 2px solid rgb(124, 58, 237);
+  outline: 2px solid rgb(91, 120, 250);
   outline-offset: 2px;
 }
 .pdfwizard-menu {
@@ -55,8 +55,8 @@
   cursor: pointer;
 }
 .pdfwizard-item:hover {
-  background: rgba(124, 58, 237, 0.1);
-  color: rgb(109, 40, 217);
+  background: rgba(58, 79, 209, 0.1);
+  color: rgb(50, 69, 172);
 }
 .pdfwizard-menu.pdfwizard-dark {
   background: #16181c;
@@ -66,7 +66,7 @@
   color: #e7e9ea;
 }
 .pdfwizard-dark .pdfwizard-item:hover {
-  color: rgb(196, 181, 253);
+  color: rgb(165, 187, 255);
 }
 @media (max-width: 500px) {
   .pdfwizard-btn span {

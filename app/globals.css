@@ -17,7 +17,8 @@
     --muted-foreground: 216 6% 33%; /* slate-700 */
     --accent: 224 93% 95%; /* indigo-100 */
     --accent-foreground: 231 55% 44%; /* indigo-700 */
-    --destructive: 0 53% 50%; /* crimson-600 */
+    /* Between crimson-600 and 700: error text keeps 4.5:1 on its own 10% tint. */
+    --destructive: 0 57% 44%;
     --destructive-foreground: 0 0% 100%;
     --border: 42 15% 83%; /* stone-200 */
     /* Form field edges: 3:1 against the page and cards (WCAG 1.4.11). */
@@ -147,6 +148,13 @@
 }
 [data-reveal="shown"] {
   animation: reveal var(--dur-flow) var(--ease-flow) var(--reveal-delay, 0s) backwards;
+}
+/* Keyboard focus never lands on something still hidden or blurred. */
+[data-reveal]:focus-within {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  animation: none;
 }
 @media print {
   [data-reveal] {
@@ -400,6 +408,12 @@
     backdrop-filter: blur(22px) saturate(180%);
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 30px -18px hsl(var(--primary) / 0.35);
   }
+  /* A glass bar with only the drifting colour behind it (the footer): there
+     is nothing sharp to blur, and blurring it again costs every frame. */
+  .glass-still {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .glass-card {
     border: 1px solid hsl(0 0% 100% / 0.85);
     background: linear-gradient(140deg, hsl(0 0% 100% / 0.86), hsl(0 0% 100% / 0.6));
@@ -511,6 +525,9 @@
  */
 .scroll-thread {
   display: none;
+  /* Empty unless the scroll animation fills it: a page too short to scroll
+     has no scroll timeline, and would otherwise show the thread full. */
+  transform: scaleX(0);
   background: linear-gradient(90deg, #5B78FA, #EC7E65, #E0A23A);
   border-radius: 0 9999px 9999px 0;
   box-shadow: 0 0 12px hsl(var(--primary) / 0.5);

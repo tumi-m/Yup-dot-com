@@ -2,7 +2,7 @@
  * Links between the auth pages keep where the user was going, and a failed
  * confirmation link is explained.
  */
-import { authErrorMessage, authSwitchHref, safeRedirect } from "../components/auth-redirect.ts";
+import { authErrorMessage, authSwitchHref, pricingReturn, safeRedirect, signupHref } from "../components/auth-redirect.ts";
 
 const results: boolean[] = [];
 const check = (name: string, ok: boolean, extra: unknown = "") => {
@@ -30,6 +30,16 @@ const check = (name: string, ok: boolean, extra: unknown = "") => {
   check("error=auth explains the link", !!m && /expired/.test(m) && /another browser/.test(m), m);
   check("no error, no message", authErrorMessage("") === null && authErrorMessage("?redirect=/pricing") === null);
   check("unknown error codes say nothing", authErrorMessage("?error=<script>") === null);
+}
+
+// Signed out on Pricing with a currency chosen (?currency=EUR): Upgrade sent
+// people to sign up and back to plain /pricing, in rand again.
+{
+  const { readFileSync } = await import("node:fs");
+  const back = signupHref(pricingReturn("?currency=EUR"));
+  check("Upgrade while signed out comes back to Pricing with its currency", back === "/signup?redirect=%2Fpricing%3Fcurrency%3DEUR" && safeRedirect(new URLSearchParams(back.split("?")[1]).get("redirect")) === "/pricing?currency=EUR", back);
+  check("…and to plain Pricing without one", signupHref(pricingReturn("")) === "/signup?redirect=%2Fpricing" && pricingReturn("?") === "/pricing");
+  check("the pricing cards use it", readFileSync(new URL("../components/PricingCards.tsx", import.meta.url), "utf8").includes("router.push(signupHref(pricingReturn(window.location.search)))"));
 }
 
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);

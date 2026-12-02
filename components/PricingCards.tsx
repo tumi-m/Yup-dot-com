@@ -6,14 +6,15 @@ import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
 import { PLAN_LIST, formatBillingDate, formatPrice, isPaidPlan, prepaidPrice } from "@/lib/plans";
 import { displayPrice, type PriceDisplay } from "@/lib/currency";
-import { cardOffer, planOnCards } from "@/lib/billing-ui";
+import { cardOffer, freeCardIncluded, planOnCards } from "@/lib/billing-ui";
 import type { BillingSummary } from "@/lib/billing";
-import { startCheckout, type CheckoutRequest } from "@/components/BillingClient";
+import { startCheckout, useResetOnReturn, type CheckoutRequest } from "@/components/BillingClient";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence } from "motion/react";
 import { InlineError, STAGGER_HERO, staggerDelay, useAmbient } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
 import type { PlanId } from "@/lib/types";
+import { pricingReturn, signupHref } from "@/components/auth-redirect";
 
 const loadingKey = (r: CheckoutRequest) => `${r.plan}:${r.mode === "once" ? r.months : "subscription"}`;
 
@@ -34,6 +35,7 @@ export function PricingCards({
   const [loading, setLoading] = useState<string | null>(null);
   /** A failed checkout, shown in the card whose button was pressed. */
   const [error, setError] = useState<{ plan: PlanId; message: string } | null>(null);
+  useResetOnReturn(() => setLoading(null));
   // The turning ring on the recommended plan stops while it is offscreen.
   const ring = useAmbient<HTMLDivElement>();
   // On tester access with nothing paid, Free is what comes once all of it
@@ -52,7 +54,8 @@ export function PricingCards({
       return;
     }
     if (!isAuthed) {
-      router.push(`/signup?redirect=/pricing`);
+      // Back to this page as it is, with a chosen currency (?currency=EUR) kept.
+      router.push(signupHref(pricingReturn(window.location.search)));
       return;
     }
     const body = req ?? { plan, mode: "subscription" };
@@ -76,6 +79,7 @@ export function PricingCards({
           // Tester access is free and ends by itself: it never makes a plan "current" here.
           const isCurrent = planOnCards(currentPlan, billing) === plan.id;
           const offer = isPaidPlan(plan.id) ? cardOffer(plan.id, currentPlan, billing) : null;
+          const inPaid = plan.id === "free" && isAuthed ? freeCardIncluded(currentPlan, billing) : null;
           return (
             // Transform only, so the prices paint at once. A page can hold the
             // cards back (--enter-after) until its heading has started rising.
@@ -130,7 +134,7 @@ export function PricingCards({
                   <Button
                     className="mt-8 h-11 shrink-0"
                     variant={plan.highlighted ? "default" : "outline"}
-                    disabled={isCurrent || offer?.main === "included" || loading !== null}
+                    disabled={isCurrent || offer?.main === "included" || !!inPaid || loading !== null}
                     onClick={() => choose(plan.id)}
                   >
                     {loading === `${plan.id}:subscription` && <Loader2 className="animate-spin" />}
@@ -139,7 +143,7 @@ export function PricingCards({
                       : offer?.main === "included" || (offer?.main === "subscribe" && offer.text)
                         ? offer.text
                         : plan.id === "free"
-                          ? "Start free"
+                          ? inPaid ?? "Start free"
                           : `Upgrade to ${plan.name}`}
                   </Button>
                 )}

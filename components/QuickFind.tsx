@@ -6,7 +6,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CornerDownLeft, Pin, Search, X } from "lucide-react";
 import { TOOLS } from "@/lib/tools";
 import { isPinned } from "@/lib/my-tools";
-import { flatTools, isQuickFindShortcut, moveActive, quickFindGroups, shortcutLabel } from "@/components/quick-find";
+import { allMatchesHref, flatTools, isQuickFindShortcut, matchesBeyondList, moveActive, opensQuickFind, quickFindGroups, shortcutLabel } from "@/components/quick-find";
 import { useHydrated, useMyTools } from "@/components/YourTools";
 import { cn } from "@/lib/utils";
 
@@ -63,11 +63,15 @@ export function QuickFind() {
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isQuickFindShortcut(e)) return;
+      if (!isQuickFindShortcut(e, navigator.platform || navigator.userAgent)) return;
+      const mine = contentRef.current;
+      const other = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"]')).some((d) => d !== mine);
+      if (!opensQuickFind(!!mine, other)) return;
       e.preventDefault();
       setOpen((o) => !o);
     };
@@ -90,6 +94,7 @@ export function QuickFind() {
 
   const groups = useMemo(() => quickFindGroups(query, TOOLS, my), [query, my]);
   const flat = useMemo(() => flatTools(groups), [groups]);
+  const inAll = useMemo(() => matchesBeyondList(query, TOOLS), [query]);
   const current = flat[Math.min(active, flat.length - 1)];
   const optionId = (slug: string) => `${listId}-${slug}`;
 
@@ -111,6 +116,7 @@ export function QuickFind() {
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:duration-200 data-[state=closed]:duration-fast" />
         <DialogPrimitive.Content
+          ref={contentRef}
           onOpenAutoFocus={(e) => {
             const was = document.activeElement;
             returnTo.current = was instanceof HTMLElement && was !== document.body ? was : null;
@@ -125,7 +131,7 @@ export function QuickFind() {
             e.preventDefault();
             el.focus({ preventScroll: true });
           }}
-          className="fixed left-1/2 top-[max(1rem,12vh)] z-50 flex max-h-[min(36rem,calc(100dvh-2rem))] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-primary/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=open]:duration-base data-[state=closed]:duration-fast data-[state=open]:ease-out data-[state=closed]:ease-in motion-reduce:data-[state=closed]:zoom-out-100 motion-reduce:data-[state=open]:zoom-in-100"
+          className="fixed left-1/2 top-[max(1rem,12vh)] z-50 flex max-h-[min(36rem,calc(100dvh-max(1rem,12vh)-1rem))] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-primary/10 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=open]:duration-base data-[state=closed]:duration-fast data-[state=open]:ease-out data-[state=closed]:ease-in motion-reduce:data-[state=closed]:zoom-out-100 motion-reduce:data-[state=open]:zoom-in-100"
         >
           <DialogPrimitive.Title className="sr-only">Search tools</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
@@ -151,6 +157,8 @@ export function QuickFind() {
                 setActive(0);
               }}
               onKeyDown={(e) => {
+                // Enter that picks a word while typing Chinese, Japanese or Korean isn't a choice of tool.
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === "Enter") {
                   if (current) {
                     e.preventDefault();
@@ -214,6 +222,13 @@ export function QuickFind() {
                 })}
               </div>
             ))}
+            {inAll > 0 && (
+              <div className="px-3 pb-2 pt-1 text-sm">
+                <Link href={allMatchesHref(query)} onClick={() => setOpen(false)} className="tap font-medium text-primary underline-offset-2 hover:underline">
+                  See all {inAll} matching tools
+                </Link>
+              </div>
+            )}
             {!flat.length && (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
                 <p>No tool matches that.</p>

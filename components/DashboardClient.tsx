@@ -20,7 +20,7 @@ import { AnimatePresence } from "motion/react";
 import { InlineError, Reveal, staggerDelay } from "@/components/motion/primitives";
 import { UpgradeDialog } from "@/components/upsell/Upsell";
 import { formatLimitBytes, limitsFor } from "@/lib/limits";
-import { LIBRARY_OFFLINE, libraryError } from "@/lib/library-error";
+import { LIBRARY_LOAD_FAILED, LIBRARY_OFFLINE, libraryError } from "@/lib/library-error";
 import { PLANS } from "@/lib/plans";
 import { getTool } from "@/lib/tools";
 import { cn } from "@/lib/utils";
@@ -57,10 +57,13 @@ export function DashboardClient({
   initialDocuments,
   plan,
   maxDocuments,
+  loadFailed = false,
 }: {
   initialDocuments: DocumentRecord[];
   plan: PlanId;
   maxDocuments: number;
+  /** The library couldn't be read: say so, rather than show it as empty. */
+  loadFailed?: boolean;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -68,7 +71,7 @@ export function DashboardClient({
 
   const [docs, setDocs] = useState<DocumentRecord[]>(initialDocuments);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(loadFailed ? LIBRARY_LOAD_FAILED : null);
   const [pendingDelete, setPendingDelete] = useState<DocumentRecord | null>(null);
   const [dragging, setDragging] = useState(false);
   const [upsell, setUpsell] = useState(false);
@@ -91,7 +94,7 @@ export function DashboardClient({
     }
 
     const file = files[0];
-    if (file.type !== "application/pdf" && !file.name.endsWith(".pdf")) {
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
       setError("Please choose a PDF file.");
       return;
     }
@@ -202,8 +205,15 @@ export function DashboardClient({
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Your documents</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {docs.length} {docs.length === 1 ? "document" : "documents"}
-            {maxDocuments !== -1 && ` of ${maxDocuments}`}
+            {/* Not "0 documents" when they couldn't be read. */}
+            {loadFailed && docs.length === 0 ? (
+              "Not loaded"
+            ) : (
+              <>
+                {docs.length} {docs.length === 1 ? "document" : "documents"}
+                {maxDocuments !== -1 && ` of ${maxDocuments}`}
+              </>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -327,7 +337,7 @@ export function DashboardClient({
 
       {/* Documents edited on this device (when the library was full, or before
           signing in) and the tools pinned or opened lately, from this browser. */}
-      <ContinueEditing className="mt-14" max={5} />
+      <ContinueEditing className="mt-14" max={5} moreHref="/tools/edit-pdf#continue" />
       <YourTools className="mt-14" />
 
       <section className="mt-14">

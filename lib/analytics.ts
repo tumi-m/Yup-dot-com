@@ -82,6 +82,24 @@ export function saveConsent(choice: ConsentChoice, store: Store | null = browser
   }
 }
 
+interface Box {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+}
+
+/**
+ * How far the page has to scroll up for a focused control to clear the
+ * cookie banner (with a little air), or 0 when the banner isn't over it.
+ * Browsers bring a focused control into the window, but count one under a
+ * fixed banner as already in view.
+ */
+export function hiddenUnderBanner(control: Box, banner: Box, gap = 12): number {
+  const overlaps = control.bottom > banner.top && control.top < banner.bottom && control.right > banner.left && control.left < banner.right;
+  return overlaps ? Math.ceil(control.bottom - banner.top + gap) : 0;
+}
+
 /** Consent Mode v2 defaults: everything denied until the visitor says yes. */
 export const CONSENT_DEFAULTS = {
   ad_storage: "denied",

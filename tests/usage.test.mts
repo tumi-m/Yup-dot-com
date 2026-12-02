@@ -395,5 +395,23 @@ check("watermark: guest and free marked, pro and team not",
 check("edits: guest and free 1 a day, pro and team unlimited",
   LIMITS.guest.editsPerDay === 1 && LIMITS.free.editsPerDay === 1 && LIMITS.pro.editsPerDay === Infinity && LIMITS.team.editsPerDay === Infinity);
 
+// The editor opened on Pro, then the session ended (signed out in another
+// tab): the server counts the save as a guest's. The file used to get the
+// Free mark without a word, or Save did nothing once the guest edit was used.
+{
+  const { planNotSeen } = await import("../lib/edit-usage.ts");
+  const store = memoryUsageStore();
+  const asGuest = await claimEdit("ip:x", "guest", "a".repeat(64), store);
+  check("a Pro page whose save the server counted as a guest's: not saved, said so", planNotSeen("pro", asGuest) && planNotSeen("team", asGuest), asGuest);
+  const spent = await claimEdit("ip:x", "guest", "b".repeat(64), store);
+  check("…also once the guest's edit is used", !spent.allowed && planNotSeen("pro", spent), spent);
+  const asPro = await claimEdit("u:1", "pro", "a".repeat(64), store);
+  check("a Pro save the server sees as Pro goes through", !planNotSeen("pro", asPro) && !planNotSeen("team", asPro), asPro);
+  check("guests and Free are never held up by it", !planNotSeen("guest", asGuest) && !planNotSeen("free", spent) && !planNotSeen("free", asGuest));
+  const { readFileSync } = await import("node:fs");
+  const editor = readFileSync(new URL("../components/editor/PdfEditor.tsx", import.meta.url), "utf8");
+  check("the editor checks before it marks or refuses", /if \(planNotSeen\(tier, grant\)\) \{\s*toast\(PLAN_NOT_SEEN, "error"\);\s*return null;\s*\}\s*if \(!grant\.allowed\)/.test(editor));
+}
+
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);

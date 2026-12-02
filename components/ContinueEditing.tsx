@@ -8,6 +8,7 @@ import { ENTER_T, EXIT_T, staggerDelay } from "@/components/motion/primitives";
 import { deleteLocalDoc, listLocalDocSummaries } from "@/lib/local-store";
 import { docTitle, editedLabel, localDocHref, pagesLabel, recentDocs, type LocalDocSummary } from "@/lib/local-docs";
 import { formatBytes } from "@/lib/utils";
+import { focusableAfter } from "@/components/list-focus";
 
 /**
  * Documents opened in the editor without an account, newest first. Loaded
@@ -163,27 +164,28 @@ export function ContinueList({
   className?: string;
 }) {
   const links = useRef(new Map<string, HTMLAnchorElement>());
-  const listRef = useRef<HTMLUListElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   if (!docs.length) return null;
   const Heading = headingLevel === 2 ? "h2" : "h3";
 
-  // After a removal, focus moves to the next document (or the one before),
-  // never to the page's start.
+  // After a removal, focus moves to the next document (or the one before).
+  // When the last one goes the list goes with it, so focus moves on to the
+  // next control on the page, never to the page's start.
   async function remove(id: string) {
     const i = docs.findIndex((d) => d.id === id);
     const nextId = docs[i + 1]?.id ?? docs[i - 1]?.id;
+    const after = nextId ? null : focusableAfter(rootRef.current);
     await onRemove(id);
     requestAnimationFrame(() => {
-      const el = nextId ? links.current.get(nextId) : null;
+      const el = nextId ? links.current.get(nextId) : after;
       if (el?.isConnected) el.focus();
-      else listRef.current?.closest("section")?.querySelector<HTMLElement>("a, button")?.focus();
     });
   }
 
   return (
-    <div className={className}>
+    <div ref={rootRef} className={className}>
       <Heading className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">Continue editing</Heading>
-      <ul ref={listRef} className="space-y-2">
+      <ul className="space-y-2">
         <AnimatePresence initial={false}>
           {docs.map((d, i) => (
             <DocRow
@@ -215,13 +217,24 @@ export function ContinueList({
 }
 
 /** Self-contained "Continue editing" list, e.g. under the editor's dropzone. */
-export function ContinueEditing({ className, headingLevel, max }: { className?: string; headingLevel?: 2 | 3; max?: number }) {
+export function ContinueEditing({
+  className,
+  headingLevel,
+  max,
+  moreHref,
+}: {
+  className?: string;
+  headingLevel?: 2 | 3;
+  max?: number;
+  /** Where the rest are listed, when `max` leaves some out. */
+  moreHref?: string;
+}) {
   const { docs, total, remove } = useLocalDocs(max);
   return (
     <AnimatePresence>
       {docs.length > 0 && (
         <motion.div key="continue" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: ENTER_T }} exit={{ opacity: 0, transition: EXIT_T }}>
-          <ContinueList docs={docs} total={total} onRemove={remove} headingLevel={headingLevel} className={className} />
+          <ContinueList docs={docs} total={total} onRemove={remove} headingLevel={headingLevel} moreHref={moreHref} className={className} />
         </motion.div>
       )}
     </AnimatePresence>

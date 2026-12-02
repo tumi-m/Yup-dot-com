@@ -59,6 +59,14 @@ export const SPRING_TILT = { stiffness: 60, damping: 18 } as const;
 
 /** Delay between items that scroll into view together. */
 export const STAGGER_FLOW = 0.09;
+/** How far above the window a scroll reveal still notices its content. */
+export const REVEAL_ABOVE_PX = 100_000;
+/** True when content waiting to be revealed is already above the window. */
+export function revealPassed(bottom: number): boolean {
+  return bottom <= 0;
+}
+/** How long Back and Forward keep scrolling instant, while the page is put back in place. */
+export const RESTORE_HOLD_MS = 1000;
 /** Delay between siblings in a list entrance. */
 export const STAGGER = 0.03;
 /** Items past this index enter together, so a list never trickles (≤ 0.24s). */

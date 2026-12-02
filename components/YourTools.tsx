@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { Pin, X } from "lucide-react";
@@ -22,6 +22,7 @@ import {
   type MyTools,
 } from "@/lib/my-tools";
 import { cn } from "@/lib/utils";
+import { focusableAfter } from "@/components/list-focus";
 
 const known = (slug: string) => !!getTool(slug);
 
@@ -168,17 +169,31 @@ export function YourToolsRow({
   const entries = yourTools(my)
     .map((e) => ({ ...e, tool: getTool(e.slug) }))
     .filter((e): e is { slug: string; pinned: boolean; tool: ToolMeta } => !!e.tool);
+  const rootRef = useRef<HTMLDivElement>(null);
   if (!entries.length) return null;
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const hasRecent = entries.some((e) => !e.pinned);
+
+  // "Clear recent" goes once it is pressed (and the whole row, with nothing
+  // pinned): focus moves to the first pinned tool, or on to the next control.
+  function clearRecent() {
+    const root = rootRef.current;
+    const after = entries.some((e) => e.pinned) ? null : focusableAfter(root);
+    onClearRecent();
+    requestAnimationFrame(() => {
+      const el = after ?? root?.querySelector<HTMLElement>("ul a");
+      if (el?.isConnected) el.focus();
+    });
+  }
+
   return (
-    <div className={className}>
+    <div ref={rootRef} className={className}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <Heading className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Your tools</Heading>
         {hasRecent && (
           <button
             type="button"
-            onClick={onClearRecent}
+            onClick={clearRecent}
             className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X aria-hidden className="h-3.5 w-3.5" /> Clear recent

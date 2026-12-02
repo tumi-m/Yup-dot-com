@@ -29,6 +29,16 @@ check("days", editedLabel(NOW - 4 * DAY, NOW) === "Edited 4 days ago");
   check("older: the date", label === "Edited 31 Oct 2026", label);
 }
 
+// From a day on, the calendar counts (in this device's time), not blocks of 24 hours.
+{
+  const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getTime();
+  const wed = at(25, 9);
+  check("Monday morning's edit is 2 days ago on Wednesday morning, not yesterday", editedLabel(at(23, 10), wed) === "Edited 2 days ago", editedLabel(at(23, 10), wed));
+  check("…and Tuesday's, a full day back, is yesterday", editedLabel(at(24, 8), wed) === "Edited yesterday", editedLabel(at(24, 8), wed));
+  check("late last night, just after midnight: still hours", editedLabel(at(24, 23, 30), at(25, 0, 30)) === "Edited 1 hour ago");
+  check("six calendar days back is days, seven is the date", editedLabel(at(19, 23), wed) === "Edited 6 days ago" && /^Edited .*2026$/.test(editedLabel(at(18, 23), wed)), [editedLabel(at(19, 23), wed), editedLabel(at(18, 23), wed)]);
+}
+
 check("pages", pagesLabel(1) === "1 page" && pagesLabel(12) === "12 pages");
 check("the title drops .pdf", docTitle("Lease.PDF") === "Lease");
 check("…and is never empty", docTitle(".pdf") === "Untitled" && docTitle("  ") === "Untitled");
@@ -105,6 +115,15 @@ g.indexedDB = {
   let threw = false;
   await listLocalDocSummaries().catch(() => (threw = true));
   check("site data blocked: the promise rejects (the list then shows nothing)", threw);
+}
+
+// A long file name is cut short; it must not widen the page on a phone.
+{
+  const { readFileSync } = await import("node:fs");
+  const pickUp = readFileSync(new URL("../components/landing/PickUp.tsx", import.meta.url), "utf8");
+  const list = readFileSync(new URL("../components/ContinueEditing.tsx", import.meta.url), "utf8");
+  check("the home page's columns can shrink below their content", /grid grid-cols-1 /.test(pickUp) && pickUp.includes("lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"));
+  check("the document's name truncates inside a shrinkable link", /min-w-0 flex-1[^"]*"[\s\S]*block truncate/.test(list));
 }
 
 console.log(`\n${pass}/${total} passed`);

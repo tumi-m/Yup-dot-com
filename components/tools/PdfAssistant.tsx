@@ -19,6 +19,7 @@ import { fitHistory, MAX_MESSAGE_CHARS } from "@/lib/ai/history";
 import { documentToSend, fitSentDocument } from "@/lib/ai/document";
 import { parseMarkdown, type MdBlock } from "@/lib/ai/markdown";
 import { emptyMessage } from "./file-pick";
+import { ErrorHelp } from "./ErrorHelp";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -160,6 +161,9 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: scrollBehavior() });
   }, [messages]);
 
+  /** The file an error is about, so the tool that fixes it (Unlock, OCR or Repair PDF) opens with it. */
+  const [failed, setFailed] = useState<File | null>(null);
+
   /** `chosen`: picked or dropped here, so focus follows it into the chat. */
   async function loadFile(file: File | undefined, chosen = false) {
     if (!file) return;
@@ -178,6 +182,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
       return;
     }
     setError(null);
+    setFailed(null);
     setParsing(true);
     // The Choose button steps aside while the file is read; it or the question box gets focus after.
     if (chosen) focusNext.current = "choose";
@@ -186,6 +191,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
       const parsed = await parseDocument(new Uint8Array(await file.arrayBuffer()));
       if (parsed.likelyScanned) {
         setError({ message: "This looks like a scanned PDF. Run OCR PDF on it first." });
+        setFailed(file);
         return;
       }
       if (chosen) focusNext.current = "question";
@@ -200,6 +206,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
       // Locked, damaged, or the reader's code didn't load; anything else stays plain.
       const friendly = friendlyPdfError(err);
       setError({ message: friendly === err ? "Couldn't read that PDF. It may be damaged." : friendly.message });
+      setFailed(file);
     } finally {
       setParsing(false);
     }
@@ -335,7 +342,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
             Only the PDF's text is sent to the AI.
           </p>
         </ToolDropzone>
-        <AnimatePresence>{error && <InlineError key="error" message={error.message} />}</AnimatePresence>
+        <AnimatePresence>{error && <InlineError key="error" message={<ErrorHelp message={error.message} slug="chat-with-pdf" files={failed ? [failed] : []} />} />}</AnimatePresence>
       </div>
     );
   }

@@ -82,7 +82,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "reset" }) {
         if (error && !revealsAccount(error, "reset")) throw error;
         setMessage("If an account uses that email, we've sent it a link to reset the password.");
       } else if (isSignup) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -107,8 +107,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "reset" }) {
           return;
         }
         track("sign_up", { method: "email" });
-        // If email confirmation is disabled the session exists immediately.
-        const { data } = await supabase.auth.getSession();
+        // If email confirmation is disabled the new account is signed in at
+        // once. Only its own session counts: someone already logged in as
+        // another account still has to confirm this one.
         if (data.session) {
           router.push(redirectTo);
           router.refresh();

@@ -24,7 +24,7 @@ import { tryCreateClient } from "@/lib/supabase/client";
 import { getLocalDoc, saveLocalDoc, tryHandoff } from "@/lib/local-store";
 import { limitsFor, type Tier } from "@/lib/limits";
 import { UpgradeDialog } from "@/components/upsell/Upsell";
-import { documentFingerprint, EditCheckError, requestEdit } from "@/lib/edit-usage";
+import { documentFingerprint, EditCheckError, PLAN_NOT_SEEN, planNotSeen, requestEdit } from "@/lib/edit-usage";
 import { loadForRender, type LoadedPdf } from "@/lib/pdf/render";
 import { bakeAnnotations, rotatePagesBy, insertBlankPage } from "@/lib/pdf/bake";
 import { deletePages, reorderPages, mergePdfs } from "@/lib/pdf/operations";
@@ -692,6 +692,11 @@ export function PdfEditor({
       toast(err instanceof EditCheckError ? err.message : "Couldn't save right now. Try again.", "error");
       return null;
     }
+    // Signed out (or the plan ended) since the editor opened: no marked file, no silent stop.
+    if (planNotSeen(tier, grant)) {
+      toast(PLAN_NOT_SEEN, "error");
+      return null;
+    }
     if (!grant.allowed) {
       setEditsOpen(true);
       return null;
@@ -820,6 +825,9 @@ export function PdfEditor({
       return;
     }
     setTool(next);
+    // Phones: the properties sheet of the item selected before covers half the
+    // page the new tool is about to be used on.
+    if (next !== "select" && narrow()) setSelectedId(null);
     // Chosen with the keyboard: there is no pointer to place it with, so it
     // goes in the middle of the page, ready to move with the arrow keys.
     // Edit text has nothing to place: focus goes to the page's text.
@@ -1002,7 +1010,7 @@ export function PdfEditor({
             // A dot on phones, so the document name keeps its room.
             <span
               title="Unsaved"
-              className="h-2 w-2 shrink-0 rounded-full bg-amber-500 sm:h-auto sm:w-auto sm:bg-amber-100 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-medium sm:text-amber-700"
+              className="h-2 w-2 shrink-0 rounded-full bg-amber-500 sm:h-auto sm:w-auto sm:bg-amber-100 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-medium sm:text-amber-800"
             >
               <span className="sr-only sm:not-sr-only">Unsaved</span>
             </span>

@@ -1011,14 +1011,17 @@ export function RedactTool({ slug, tier }: { slug: string; tier: Tier }) {
                       ) : (
                         <ul className="max-h-72 space-y-1 overflow-y-auto pr-1" data-testid="redact-list">
                           {sorted.map((m) => (
-                            <li key={m.id} className={cn("flex items-center gap-1 rounded-lg pl-1.5", selected === m.id && "bg-accent")}>
-                              <input
-                                type="checkbox"
-                                checked={m.on}
-                                onChange={(e) => toggleMark(m.id, e.target.checked)}
-                                aria-label={`Redact ${markLabel(m)}, page ${m.page + 1}`}
-                                className="h-5 w-5 shrink-0 cursor-pointer rounded border-input accent-[hsl(var(--primary))]"
-                              />
+                            <li key={m.id} className={cn("flex items-center rounded-lg", selected === m.id && "bg-accent")}>
+                              {/* The label gives a finger the row's height to tick the box with. */}
+                              <label className="flex min-h-11 w-9 shrink-0 cursor-pointer items-center justify-center sm:min-h-9">
+                                <input
+                                  type="checkbox"
+                                  checked={m.on}
+                                  onChange={(e) => toggleMark(m.id, e.target.checked)}
+                                  aria-label={`Redact ${markLabel(m)}, page ${m.page + 1}`}
+                                  className="h-5 w-5 cursor-pointer rounded border-input accent-[hsl(var(--primary))]"
+                                />
+                              </label>
                               {/* The mark's name shows it on its page: one button less on a narrow screen. */}
                               <button
                                 type="button"
