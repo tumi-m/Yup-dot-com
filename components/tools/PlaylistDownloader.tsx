@@ -63,7 +63,11 @@ interface Item {
   error?: string;
   href?: string;
   filename?: string;
+  /** What a ready row holds ("mp3", "mp4:720"): picking another format or quality makes it downloadable again. */
+  made?: string;
 }
+
+const madeAs = (kind: MediaKind, height: number) => (kind === "mp3" ? "mp3" : `mp4:${height}`);
 
 /** Two at a time: quick, without hogging the worker's slots. */
 const PARALLEL = 2;
@@ -245,7 +249,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
     setError(null);
     for (const id of ids) {
       if (!queue.current.includes(id)) queue.current.push(id);
-      if (items[id]?.status === "failed") before.current[id] = items[id];
+      if (items[id]?.status === "failed" || items[id]?.status === "ready") before.current[id] = items[id];
       patch(id, { status: "queued", progress: 0, error: undefined });
     }
     pump();
@@ -331,7 +335,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
       const file = await runJob(grant.workerUrl, grant.token, live, signal, (p) => update({ progress: p }));
       if (!file || !live()) return;
       delete before.current[id];
-      update({ status: "ready", progress: 1, href: file.href, filename: file.name });
+      update({ status: "ready", progress: 1, href: file.href, filename: file.name, made: madeAs(k, h) });
       queueSave(file.href);
       trackToolUsed("youtube-playlist");
       trackDownload(file.name);
@@ -403,10 +407,13 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
     return null;
   }
 
+  /** Ready in the format and quality now picked: nothing more to download for this row. */
+  const done = (id: string) => items[id]?.status === "ready" && items[id]?.made === madeAs(kind, height);
+
   function downloadSelected() {
     if (!list) return;
     settings.current = { kind, height };
-    enqueue(list.entries.filter((x) => selected.has(x.id) && items[x.id]?.status !== "ready").map((x) => x.id));
+    enqueue(list.entries.filter((x) => selected.has(x.id) && !done(x.id)).map((x) => x.id));
   }
 
   function retry(id: string) {
@@ -453,7 +460,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
   const overall = started
     ? states.reduce((sum, i) => sum + (i.status === "ready" || i.status === "failed" ? 1 : i.status === "downloading" ? i.progress : 0), 0) / started
     : 0;
-  const pending = entries.filter((x) => selected.has(x.id) && items[x.id]?.status !== "ready").length;
+  const pending = entries.filter((x) => selected.has(x.id) && !done(x.id)).length;
 
   return (
     <div className="space-y-4">
