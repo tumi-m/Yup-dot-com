@@ -489,6 +489,8 @@ export function PptxEditor({ tier }: { tier: Tier }) {
       setSelectedId(null);
       setSnap(target);
       setAnnounce(which === "undo" ? "Undone" : "Redone");
+      // Focus on a thumbnail stays with the slide now shown: Delete or Alt+Arrow act on the focused one.
+      if (stripRef.current?.contains(document.activeElement)) focusThumb(target.index);
     } catch {
       // Put the history back where it was.
       if (which === "undo") hist.redo();
@@ -566,17 +568,24 @@ export function PptxEditor({ tier }: { tier: Tier }) {
       );
   }
 
-  async function applyEdit() {
-    if (!edit || !snap) return;
+  /** Puts the text box's words into the deck. False when they couldn't be (the box stays open). */
+  async function applyEdit(): Promise<boolean> {
+    if (!edit || !snap) return true;
     const L = getLibsSync();
-    if (!L) return;
+    if (!L) return false;
     const i = edit.slide;
     // The deck changed under the editor (should not happen: changes close it).
-    if (history.current?.current.bytes !== edit.bytes || snap.index !== i) return closeEditor(false);
+    if (history.current?.current.bytes !== edit.bytes || snap.index !== i) {
+      closeEditor(false);
+      return true;
+    }
     const changes = edit.targets
       .map((t, k) => ({ id: t.id, paragraphs: L.editor.textToParagraphs(t.paragraphs, edit.values[k]) }))
       .filter((c, k) => c.paragraphs.join("\u0000") !== edit.targets[k].paragraphs.join("\u0000"));
-    if (!changes.length) return closeEditor(true);
+    if (!changes.length) {
+      closeEditor(true);
+      return true;
+    }
     const ok = await commit(
       (P, d) => changes.forEach((c) => P.setShapeText(d, i, c.id, c.paragraphs)),
       async (prev, bytes, parts) => {
@@ -601,6 +610,7 @@ export function PptxEditor({ tier }: { tier: Tier }) {
         );
       });
     }
+    return ok;
   }
 
   /* ------------------------------------------------------------ output */
@@ -630,8 +640,11 @@ export function PptxEditor({ tier }: { tier: Tier }) {
   }
 
   async function downloadPptx() {
-    const current = snap;
-    if (!pkg.current || !file || !current || busyRef.current) return;
+    if (!pkg.current || !file || !snap || busyRef.current) return;
+    // Words still in the text box go into the file too.
+    if (edit && !(await applyEdit())) return;
+    const current = history.current?.current ?? snap;
+    if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
     setError(null);
@@ -661,7 +674,10 @@ export function PptxEditor({ tier }: { tier: Tier }) {
 
   async function exportPdf() {
     if (!snap || !meta || busyRef.current) return;
-    const current = snap;
+    // Words still in the text box go into the PDF too.
+    if (edit && !(await applyEdit())) return;
+    const current = history.current?.current ?? snap;
+    if (busyRef.current) return;
     setEdit(null);
     setError(null);
     busyRef.current = true;
