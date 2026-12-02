@@ -146,6 +146,8 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
   const [items, setItems] = useState<Record<string, Item>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The error is about the link itself, so the field is marked with it (not a server that's down, or a blocked paste). */
+  const [linkError, setLinkError] = useState(false);
   const [limitHit, setLimitHit] = useState(false);
   const [upsell, setUpsell] = useState<UpsellReason | null>(null);
 
@@ -190,7 +192,10 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
     e?.preventDefault();
     setError(null);
     if (!playlist) {
-      if (!single) setError("Paste a YouTube playlist link.");
+      if (!single) {
+        setError("Paste a YouTube playlist link.");
+        setLinkError(true);
+      }
       return;
     }
     if (wantsVideo && playlist.video) {
@@ -207,6 +212,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
     if (!alive.current) return;
     if (!res?.ok || !data) {
       setError(data?.error ?? (res ? "Couldn't read that playlist." : "You're offline. Check your connection."));
+      setLinkError(!!res && [400, 404, 410, 422].includes(res.status));
       setPhase("input");
       return;
     }
@@ -233,6 +239,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
       if (text) setUrl(linkIn(text));
     } catch {
       setError(pasteBlockedMessage());
+      setLinkError(false);
     }
   }
 
@@ -488,8 +495,8 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
                     setUrl(e.target.value);
                     setError(null);
                   }}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? "playlist-error" : undefined}
+                  aria-invalid={error && linkError ? true : undefined}
+                  aria-describedby={error && linkError ? "playlist-error" : undefined}
                   placeholder="youtube.com/playlist?list=…"
                   inputMode="url"
                   autoComplete="off"
