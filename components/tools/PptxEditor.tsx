@@ -153,7 +153,7 @@ function sameLook(a: { slide: DeckSlide; meta: Meta }, b: { slide: DeckSlide; me
 }
 
 const iconBtn =
-  "tap inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4";
+  "tap inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4";
 
 export function PptxEditor({ tier }: { tier: Tier }) {
   const router = useRouter();
@@ -596,7 +596,7 @@ export function PptxEditor({ tier }: { tier: Tier }) {
         const node = stageNode?.querySelector<HTMLElement>(`[data-element-id="${CSS.escape(id)}"]`);
         const s = stageScale || 1;
         node?.animate(
-          [{ boxShadow: `0 0 0 ${6 / s}px hsl(262 83% 58% / 0.45)` }, { boxShadow: `0 0 0 ${6 / s}px hsl(262 83% 58% / 0)` }],
+          [{ boxShadow: `0 0 0 ${6 / s}px hsl(232 62% 52% / 0.45)` }, { boxShadow: `0 0 0 ${6 / s}px hsl(232 62% 52% / 0)` }],
           { duration: GLOW_FADE * 1000, easing: cssEase(EASE_OUT) }
         );
       });
@@ -962,7 +962,7 @@ export function PptxEditor({ tier }: { tier: Tier }) {
                     >
                       <Redo2 />
                     </button>
-                    <span aria-hidden className="mx-1 h-6 w-px bg-border" />
+                    <span aria-hidden className="mx-1 h-6 w-px bg-border max-[359px]:hidden" />
                     <Button
                       variant="outline"
                       size="sm"
@@ -973,7 +973,7 @@ export function PptxEditor({ tier }: { tier: Tier }) {
                       aria-label="Download PPTX"
                       data-testid="download-pptx"
                     >
-                      <Download /> <span className="hidden sm:inline">PPTX</span>
+                      <Download /> PPTX
                     </Button>
                     <Button
                       ref={focusRef("export")}
@@ -985,7 +985,7 @@ export function PptxEditor({ tier }: { tier: Tier }) {
                       aria-label="Export PDF"
                       data-testid="export-pdf"
                     >
-                      <FileDown /> <span className="hidden sm:inline">PDF</span>
+                      <FileDown /> PDF
                     </Button>
                   </div>
                 )}
