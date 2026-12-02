@@ -635,8 +635,18 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
                     type="button"
                     role="radio"
                     aria-checked={kind === k}
+                    data-kind={k}
+                    // One stop in the tab order; the arrow keys move between the two, as radios do.
+                    tabIndex={kind === k ? 0 : -1}
                     disabled={running}
                     onClick={() => setKind(k)}
+                    onKeyDown={(e) => {
+                      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+                      e.preventDefault();
+                      const next: MediaKind = k === "mp4" ? "mp3" : "mp4";
+                      setKind(next);
+                      (e.currentTarget.parentElement?.querySelector(`[data-kind="${next}"]`) as HTMLElement | null)?.focus();
+                    }}
                     className={cn(
                       "relative flex h-11 items-center gap-1.5 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
                       kind === k ? "text-foreground" : "text-muted-foreground"
