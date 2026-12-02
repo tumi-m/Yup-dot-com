@@ -246,7 +246,11 @@ export function SlidesImporter({ tier, format }: { tier: Tier; format: "pdf" | "
   async function paste() {
     try {
       const text = await navigator.clipboard.readText();
-      if (text) setUrl(linkIn(text));
+      if (text) {
+        setUrl(linkIn(text));
+        // As typing does: the message was about what the box held before.
+        setError(null);
+      }
     } catch {
       setError({ message: pasteBlockedMessage() });
     }
