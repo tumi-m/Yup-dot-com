@@ -784,7 +784,7 @@ function renderElement(el: DeckElement, ctx: Ctx, key: string): ReactNode {
   };
   if (selectable) {
     style.cursor = "pointer";
-    style.outline = selected ? `${2 / ctx.scale}px solid hsl(262 83% 58%)` : undefined;
+    style.outline = selected ? `${2 / ctx.scale}px solid hsl(var(--primary))` : undefined;
     style.outlineOffset = 2 / ctx.scale;
   }
 
