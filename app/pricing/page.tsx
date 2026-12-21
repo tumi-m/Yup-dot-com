@@ -2,7 +2,7 @@ import type { ResolvingMetadata } from "next";
 import { pageMetadata } from "@/lib/page-metadata";
 import { MarketingNav } from "@/components/MarketingNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Starfield } from "@/components/landing/HeroScene";
+import { Morning } from "@/components/scene/Landscape";
 import { WordReveal } from "@/components/motion/primitives";
 import { STAGGER_HERO } from "@/components/motion/tokens";
 import { PricingCards } from "@/components/PricingCards";
@@ -42,16 +42,15 @@ export default async function PricingPage({
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNav isAuthed={!!user} />
-      <main id="main" className="relative flex-1 overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-gradient-to-b from-primary/10 to-transparent" />
-        <Starfield className="h-[480px]" />
+      <main id="main" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
+        <Morning hue="indigo" className="h-[560px]" />
         {/* --enter-after: the cards settle once the heading's last word is on its way. */}
         <div
-          className="container relative py-16 sm:py-20"
+          className="container relative pb-12 pt-10 sm:pt-14"
           style={{ "--enter-after": `${HEADING.split(" ").length * STAGGER_HERO}s` } as React.CSSProperties}
         >
           <div className="mx-auto max-w-2xl text-center">
-            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+            <h1 className="text-balance font-display text-5xl font-bold leading-[1.02] sm:text-6xl">
               <WordReveal text={HEADING} />
             </h1>
           </div>
@@ -60,10 +59,10 @@ export default async function PricingPage({
           </div>
 
           <section className="mx-auto mt-24 max-w-2xl">
-            <h2 className="mb-6 text-center text-2xl font-bold tracking-tight">FAQ</h2>
+            <h2 className="mb-6 text-center font-display text-3xl font-bold sm:text-4xl">FAQ</h2>
             <div className="space-y-3">
               {FAQ.map((f) => (
-                <details key={f.q} className="group rounded-2xl border border-border bg-card transition-shadow open:shadow-md">
+                <details key={f.q} className="group paper-card rounded-2xl">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
                     {f.q}
                     <span aria-hidden className="text-xl leading-none text-primary transition-transform duration-base ease-in-out group-open:rotate-45 motion-reduce:transition-none">+</span>

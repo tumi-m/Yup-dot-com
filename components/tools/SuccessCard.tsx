@@ -80,7 +80,7 @@ export function SuccessCard({
       exit={{ opacity: 0, scale: 0.98, transition: EXIT_T }}
       transition={SUCCESS_CARD_T}
       className={cn(
-        "relative flex flex-col justify-center overflow-hidden rounded-3xl border border-border bg-card p-6 text-center shadow-xl shadow-primary/5 sm:p-10",
+        "relative flex flex-col justify-center overflow-hidden rounded-3xl border border-transparent bg-card p-6 text-center shadow-xl shadow-graphite-900/10 sm:p-10",
         className
       )}
     >
@@ -93,7 +93,7 @@ export function SuccessCard({
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={at(SUCCESS.title)}
-        className="relative mx-auto mt-5 rounded-lg px-2 text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative mx-auto mt-5 rounded-lg px-2 font-display text-3xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {title}
       </motion.h2>

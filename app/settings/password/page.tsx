@@ -18,7 +18,7 @@ export default async function PasswordPage({ searchParams }: { searchParams: Pro
     <div className="min-h-screen">
       <AppNav plan={profile.plan} email={profile.email} billing={profile.billing} />
       <main id="main" className="container max-w-md py-10">
-        <h1 className="text-3xl font-bold tracking-tight">New password</h1>
+        <h1 className="font-display text-4xl font-bold">New password</h1>
         {/* A long email wraps instead of pushing the page sideways on a phone. */}
         <p className="mt-1 text-sm text-muted-foreground">
           For <span className="break-all">{profile.email}</span>

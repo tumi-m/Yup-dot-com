@@ -54,7 +54,7 @@ export function CandidatePicker({
           onCancel();
         }
       }}
-      className="rounded-3xl border border-border bg-card p-4 shadow-xl shadow-primary/5 sm:p-5"
+      className="rounded-3xl border border-transparent bg-card p-4 shadow-xl shadow-graphite-900/10 sm:p-5"
     >
       <h2 ref={headingRef} tabIndex={-1} className="rounded text-base font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {heading}

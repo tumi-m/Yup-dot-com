@@ -33,7 +33,7 @@ export default async function RedeemPage() {
         <MarketingNav isAuthed={false} loginHref={loginHref("/redeem")} />
       )}
       <main id="main" className="container max-w-md flex-1 py-12 sm:py-16">
-        <h1 className="text-3xl font-bold tracking-tight">Tester access</h1>
+        <h1 className="font-display text-4xl font-bold">Tester access</h1>
         <RedeemFlow signedIn={!!account} />
       </main>
     </div>

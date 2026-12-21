@@ -27,10 +27,10 @@ export function PickUp() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: ENTER_T }}
           exit={{ opacity: 0, transition: EXIT_T }}
-          className="border-t border-border py-12 sm:py-16"
+          className="pt-10 sm:pt-12"
         >
           <div className="container">
-            <h2 id="pickup-title" className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h2 id="pickup-title" className="font-display text-3xl font-bold sm:text-4xl">
               Pick up where you left off
             </h2>
             {/* Columns may shrink below their content: a long file name is cut short, not the page widened. */}

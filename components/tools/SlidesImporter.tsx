@@ -284,7 +284,7 @@ export function SlidesImporter({ tier, format }: { tier: Tier; format: "pdf" | "
             exit={EXIT}
             transition={ENTER_T}
             onAnimationStart={(def) => def !== EXIT && flow.release()}
-            className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/5"
+            className="rounded-3xl border border-transparent bg-card p-5 shadow-xl shadow-graphite-900/10"
           >
             <label htmlFor="slides-url" className="mb-2 flex items-center gap-2 text-sm font-medium">
               <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-400 text-amber-900 shadow-sm">
@@ -384,13 +384,13 @@ export function SlidesImporter({ tier, format }: { tier: Tier; format: "pdf" | "
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, transition: EXIT_T }}
             transition={{ duration: DUR.slow, ease: EASE_OUT, opacity: ENTER_T }}
-            className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-3xl border border-border bg-card p-8 text-center shadow-xl shadow-primary/5"
+            className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-3xl border border-transparent bg-card p-8 text-center shadow-xl shadow-graphite-900/10"
           >
             <SuccessBadge icon={Presentation} />
             <h2
               ref={focusRef("ready")}
               tabIndex={-1}
-              className="mx-auto mt-5 rounded-lg px-2 text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="mx-auto mt-5 rounded-lg px-2 font-display text-3xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {file.saved ? "Downloaded" : "Ready"}
             </h2>

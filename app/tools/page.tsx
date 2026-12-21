@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { MarketingNav } from "@/components/MarketingNav";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ToolGrid } from "@/components/ToolGrid";
-import { Starfield } from "@/components/landing/HeroScene";
+import { MorningAll } from "@/components/scene/Landscape";
 import { WordReveal } from "@/components/motion/primitives";
 import { YOUTUBE_ENABLED } from "@/lib/media";
 import { getCurrentUser } from "@/lib/supabase/server";
@@ -30,17 +30,17 @@ export default async function ToolsPage() {
     <div className="flex min-h-screen flex-col">
       <MarketingNav isAuthed={!!user} />
       <main id="main" className="flex-1">
-        <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-primary/10 to-background">
-          <Starfield />
-          <div className="container relative py-16 text-center">
-            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+        <section className="relative -mt-[65px] pt-[65px]">
+          <MorningAll className="h-full" />
+          <div className="container relative pb-44 pt-10 sm:pb-48 text-center">
+            <h1 className="font-display text-5xl font-bold sm:text-6xl">
               <WordReveal text="All tools" />
             </h1>
           </div>
         </section>
-        <div className="container py-12">
+        <div className="container pb-12 pt-4">
           <YourTools className="mx-auto mb-10 max-w-5xl" />
-          <ToolGrid filterable />
+          <ToolGrid />
         </div>
       </main>
       <SiteFooter />

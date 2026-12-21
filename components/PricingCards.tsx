@@ -89,24 +89,25 @@ export function PricingCards({
               <div
                 ref={plan.highlighted ? ring : undefined}
                 className={cn(
-                  "relative flex h-full flex-col rounded-3xl border bg-card p-8 transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:duration-150 motion-reduce:transform-none",
+                  "relative flex h-full flex-col rounded-3xl p-8",
                   plan.highlighted
-                    ? "border-transparent shadow-2xl shadow-primary/20 lg:py-11"
-                    : "border-border hover:shadow-lg"
+                    ? // The recommended plan is a piece of the night sky.
+                      "on-night border border-transparent bg-card shadow-2xl shadow-indigo-900/40 lg:py-11"
+                    : "paper-card"
                 )}
               >
                 {plan.highlighted && (
                   <>
                     {/* Gradient border: a painted layer turns behind a 1px mask. */}
                     <span aria-hidden className="pricing-ring" />
-                    <span className="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground shadow-md shadow-primary/30">
+                    <span className="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
                       Most popular
                     </span>
                   </>
                 )}
-                <h2 className="text-xl font-semibold">{plan.name}</h2>
+                <h2 className="font-display text-2xl font-bold">{plan.name}</h2>
                 <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-bold">{displayPrice(display, plan.priceMonthly)}</span>
+                  <span className="font-display text-5xl font-bold tracking-tight">{displayPrice(display, plan.priceMonthly)}</span>
                   <span className="text-muted-foreground">/mo</span>
                 </div>
                 {/* Reserved in every card so the feature lists line up. */}
@@ -164,7 +165,7 @@ export function PricingCards({
                             disabled={loading !== null}
                             onClick={() => choose(plan.id, req)}
                             title={display && !display.local ? `Billed as ${formatPrice(prepaidPrice(req.plan, months))}` : undefined}
-                            className="inline-flex min-h-11 flex-wrap items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 font-medium text-foreground underline-offset-2 transition-colors hover:bg-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:px-2"
+                            className="inline-flex min-h-11 flex-wrap items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 font-medium text-foreground underline-offset-2 transition-colors hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:px-2"
                           >
                             {loading === loadingKey(req) && <Loader2 className="h-3 w-3 motion-safe:animate-spin" />}
                             {months === 1 ? "1 month" : "1 year"} {displayPrice(display, prepaidPrice(req.plan, months))}

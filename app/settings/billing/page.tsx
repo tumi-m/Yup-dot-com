@@ -58,7 +58,7 @@ export default async function BillingPage({
       <AppNav plan={profile.plan} email={profile.email} billing={profile.billing} />
       <main id="main" className="container max-w-5xl py-10">
         {/* Focus lands here when the payment notice is dismissed (its button goes with it). */}
-        <h1 id={BILLING_TITLE_ID} tabIndex={-1} className="text-3xl font-bold tracking-tight outline-none">
+        <h1 id={BILLING_TITLE_ID} tabIndex={-1} className="font-display text-4xl font-bold outline-none">
           Billing
         </h1>
 

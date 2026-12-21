@@ -56,10 +56,10 @@ import { fileToHandoff, tryHandoff } from "@/lib/local-store";
 import type { Tier } from "@/lib/limits";
 
 const CHOICES: Record<JourneyChoice, { label: string; icon: LucideIcon; tint: string }> = {
-  pdf: { label: "PDF", icon: FileText, tint: "bg-violet-100 text-violet-700" },
-  pptx: { label: "PowerPoint", icon: Presentation, tint: "bg-orange-100 text-orange-700" },
+  pdf: { label: "PDF", icon: FileText, tint: "bg-indigo-100 text-indigo-700" },
+  pptx: { label: "PowerPoint", icon: Presentation, tint: "bg-coral-100 text-coral-700" },
   slides: { label: "Google Slides", icon: GalleryHorizontalEnd, tint: "bg-amber-100 text-amber-800" },
-  media: { label: "Video & audio", icon: Clapperboard, tint: "bg-rose-100 text-rose-700" },
+  media: { label: "Video & audio", icon: Clapperboard, tint: "bg-crimson-100 text-crimson-700" },
 };
 
 const ACTION_ICONS: Record<string, LucideIcon> = {
@@ -218,7 +218,7 @@ export function HeroJourney({ tier = "guest" }: { tier?: Tier }) {
         layout
         transition={reduce ? { layout: { duration: 0 } } : PANEL_T}
         style={{ borderRadius: 24 }}
-        className="relative overflow-hidden border border-primary/20 bg-background/90 text-left shadow-2xl shadow-primary/10"
+        className="on-day relative overflow-hidden bg-background text-left shadow-2xl shadow-indigo-900/40"
       >
         <motion.div layout="position" transition={reduce ? { layout: { duration: 0 } } : PANEL_T} className="relative p-3 sm:p-4">
           {/* "popLayout": the old view leaves the flow at once, so the panel
@@ -232,7 +232,7 @@ export function HeroJourney({ tier = "guest" }: { tier?: Tier }) {
                 exit={SWAP_EXIT}
                 transition={SWAP_ENTER_T}
               >
-                <p id="journey-question" className="px-1 pb-3 pt-1 text-sm font-semibold">
+                <p id="journey-question" className="px-1 pb-3 pt-1 font-display text-lg font-bold">
                   What are you working on?
                 </p>
                 <div
@@ -276,7 +276,7 @@ export function HeroJourney({ tier = "guest" }: { tier?: Tier }) {
                         transition={{ ...ENTER_T, delay: staggerDelay(i) }}
                         whileHover={{ y: -2, transition: SPRING }}
                         whileTap={{ scale: 0.97, transition: SPRING }}
-                        className="group flex min-h-[6.5rem] flex-col items-center justify-start gap-2.5 rounded-2xl border border-border bg-card/90 px-2 py-4 text-sm font-semibold shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/10 hover:duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                        className="group flex min-h-[6.5rem] flex-col items-center justify-start gap-2.5 paper-card rounded-2xl px-2 py-4 text-sm font-semibold hover:border-primary/50 hover:duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                       >
                         <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", tint)}>
                           <Icon className="h-5 w-5 transition-transform duration-200 ease-out group-hover:scale-110 group-hover:duration-150 motion-reduce:transform-none" />
@@ -316,7 +316,7 @@ export function HeroJourney({ tier = "guest" }: { tier?: Tier }) {
                   >
                     <active.icon className="h-5 w-5" />
                   </motion.span>
-                  <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{active.label}</h2>
+                  <h2 className="min-w-0 flex-1 truncate font-display text-xl font-bold">{active.label}</h2>
                   <button
                     type="button"
                     onClick={back}

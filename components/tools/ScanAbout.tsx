@@ -54,17 +54,17 @@ export async function ScanAbout() {
   return (
     <section className="mx-auto mt-16 max-w-2xl space-y-10 text-sm leading-relaxed text-muted-foreground" aria-labelledby="scan-about">
       <div>
-        <h2 id="scan-about" className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 id="scan-about" className="font-display text-3xl font-bold text-foreground">
           Scan paper to PDF with your phone
         </h2>
         <ScanSteps steps={STEPS} />
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Questions</h2>
+        <h2 className="font-display text-xl font-bold text-foreground">Questions</h2>
         <dl className="mt-3 space-y-2.5">
           {all.map((f) => (
-            <Reveal key={f.q} className="glass-card rounded-2xl px-4 py-3.5 hover:border-primary/30">
+            <Reveal key={f.q} className="paper-card rounded-2xl px-4 py-3.5 hover:border-primary/30">
               <dt className="flex items-start gap-2.5 font-semibold text-foreground">
                 <span aria-hidden className="mt-[0.45em] h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
                 {f.q}

@@ -30,6 +30,7 @@ export function NavShell({
   actions,
   mobileActions,
   mobileTop,
+  night = false,
 }: {
   homeHref?: string;
   links: NavLink[];
@@ -39,6 +40,8 @@ export function NavShell({
   mobileActions: React.ReactNode;
   /** Top of the mobile sheet, above the links. */
   mobileTop?: React.ReactNode;
+  /** The page opens on the night sky, which runs up behind the header. */
+  night?: boolean;
 }) {
   const pathname = usePathname();
   const { scrollY } = useScroll();
@@ -50,7 +53,15 @@ export function NavShell({
   const sheetRef = useRef<HTMLDivElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
-  useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 12));
+  /** The night sky (data-sky) still lies under the header. */
+  const [overSky, setOverSky] = useState(night);
+
+  useMotionValueEvent(scrollY, "change", (y) => {
+    setScrolled(y > 12);
+    if (!night) return;
+    const sky = document.querySelector("[data-sky]");
+    setOverSky(!!sky && sky.getBoundingClientRect().bottom > SKY_ENDS);
+  });
 
   // Close on navigation and on Escape.
   useEffect(() => setOpen(false), [pathname]);
@@ -90,16 +101,21 @@ export function NavShell({
     };
   }, [open]);
 
+  const dark = overSky && !open;
+
   return (
     <>
       <header
         ref={headerRef}
         className={cn(
+          dark && "on-night",
           "sticky top-0 z-40 w-full border-b transition-[background-color,border-color,box-shadow] duration-slow ease-out",
-          scrolled || open
-            ? "glass-bar"
-            : // At the top only the hero sky is beneath; blurring it every frame buys nothing.
-            "border-transparent bg-background/40"
+          open
+            ? "border-border bg-background"
+            : scrolled
+            ? cn("glass-bar", dark && "glass-bar-night")
+            : // At the top only scenery is beneath; blurring it every frame buys nothing.
+            "border-transparent"
         )}
       >
         <div className="container flex h-16 items-center justify-between">
@@ -126,7 +142,7 @@ export function NavShell({
                   )}
                 >
                   {hovered === l.href && (
-                    <motion.span layoutId="nav-hover" className="absolute inset-0 bg-accent" style={{ borderRadius: 9999 }} transition={SPRING_LAYOUT} />
+                    <motion.span layoutId="nav-hover" className="absolute inset-0 bg-foreground/[0.08]" style={{ borderRadius: 9999 }} transition={SPRING_LAYOUT} />
                   )}
                   <span className="relative z-[1]">{l.label}</span>
                 </Link>
@@ -251,6 +267,8 @@ export function NavShell({
 
 /** Menu links start once the panel is mostly solid... */
 const LINKS_AFTER = DUR.fast / 2;
+/** The hills at the foot of the sky are paper: the header turns light as they reach it. */
+const SKY_ENDS = 130;
 /** ...and leave before it starts to fade. */
 const LINK_EXIT = { opacity: 0, transition: { duration: DUR.tap, ease: EASE_IN } };
 
@@ -259,8 +277,10 @@ const LINKS: NavLink[] = [
   { href: "/pricing", label: "Pricing" },
 ];
 
-export function MarketingNav({ isAuthed, loginHref: login }: {
+export function MarketingNav({ isAuthed, loginHref: login, night }: {
   isAuthed: boolean;
+  /** See NavShell. */
+  night?: boolean;
   /** Where "Log in" goes: a page that should be returned to after logging in passes loginHref(itself). */
   loginHref?: string;
 }) {
@@ -268,6 +288,7 @@ export function MarketingNav({ isAuthed, loginHref: login }: {
   const loginHref = useLoginHref(login);
   return (
     <NavShell
+      night={night}
       links={LINKS}
       actions={
         isAuthed ? (
@@ -279,7 +300,7 @@ export function MarketingNav({ isAuthed, loginHref: login }: {
             <Button asChild variant="ghost" size="sm" className="pointer-coarse:h-11">
               <Link href={loginHref}>Log in</Link>
             </Button>
-            <Button asChild size="sm" className="shadow-md shadow-primary/25 pointer-coarse:h-11">
+            <Button asChild size="sm" className="pointer-coarse:h-11">
               <Link href="/tools">Start free</Link>
             </Button>
           </>

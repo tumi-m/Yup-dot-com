@@ -64,6 +64,7 @@ import { YOUTUBE_ENABLED, type MediaPlatform } from "./media";
 import { OFFICE_ENABLED } from "./office";
 import { HTML_TO_PDF_ENABLED } from "./web-pdf";
 import type { PagesMode } from "./pdf/pages/plan";
+import type { PALETTE } from "./palette";
 
 export type ToolCategory =
   | "organize"
@@ -84,7 +85,7 @@ export interface ToolMeta {
   description: string;
   icon: LucideIcon;
   category: ToolCategory;
-  /** Tailwind classes for the icon tile. */
+  /** Tailwind classes for the icon tile: its category's colour. */
   tint: string;
   /** If set, this tool opens the full editor instead of the workbench. */
   editor?: boolean;
@@ -115,7 +116,32 @@ export const CATEGORY_LABELS: Record<ToolCategory, string> = {
   edit: "Edit & Sign",
 };
 
-const ALL_TOOLS: ToolMeta[] = [
+/** Each category has one hue (lib/palette.ts), so colour says what kind of tool it is. */
+export const CATEGORY_HUE = {
+  organize: "indigo",
+  optimize: "indigo",
+  convert: "coral",
+  extract: "sky",
+  security: "graphite",
+  slides: "amber",
+  media: "crimson",
+  edit: "sage",
+} as const satisfies Record<ToolCategory, keyof typeof PALETTE>;
+
+export type ToolHue = (typeof CATEGORY_HUE)[ToolCategory];
+
+/** Icon tile classes, written out so Tailwind finds them. */
+const HUE_TINT: Record<ToolHue, string> = {
+  indigo: "bg-indigo-100 text-indigo-700",
+  coral: "bg-coral-100 text-coral-700",
+  sky: "bg-sky-100 text-sky-700",
+  graphite: "bg-graphite-200 text-graphite-800",
+  amber: "bg-amber-100 text-amber-800",
+  crimson: "bg-crimson-100 text-crimson-700",
+  sage: "bg-sage-100 text-sage-700",
+};
+
+const CATALOGUE: Omit<ToolMeta, "tint">[] = [
   {
     slug: "merge-pdf",
     name: "Merge PDF",
@@ -123,7 +149,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Combine PDFs into one.",
     icon: Combine,
     category: "organize",
-    tint: "bg-violet-100 text-violet-700",
     keywords: "join combine organise",
   },
   {
@@ -133,7 +158,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Split by page ranges or into single pages.",
     icon: Scissors,
     category: "organize",
-    tint: "bg-fuchsia-100 text-fuchsia-700",
     keywords: "extract separate organise",
   },
   {
@@ -143,7 +167,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Move, turn, add and delete pages.",
     icon: LayoutGrid,
     category: "organize",
-    tint: "bg-purple-100 text-purple-700",
     custom: "pages",
     pages: { mode: "organize" },
     keywords: "organise organiser organizer rearrange reorder sort move order reverse insert blank page pages",
@@ -155,7 +178,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Remove the pages you don't need.",
     icon: FileMinus,
     category: "organize",
-    tint: "bg-rose-100 text-rose-700",
     custom: "pages",
     pages: { mode: "delete" },
     keywords: "remove pages delete page cut organise",
@@ -167,7 +189,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save the pages you pick as one PDF.",
     icon: FileOutput,
     category: "organize",
-    tint: "bg-sky-100 text-sky-700",
     custom: "pages",
     pages: { mode: "extract" },
     keywords: "select pages pick pages save pages copy pages pull out organise",
@@ -179,7 +200,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Turn pages the right way up.",
     icon: RotateCw,
     category: "organize",
-    tint: "bg-indigo-100 text-indigo-700",
     keywords: "organise",
   },
   {
@@ -189,7 +209,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Make every page one size, or put 2 or 4 on a sheet.",
     icon: Scaling,
     category: "organize",
-    tint: "bg-cyan-100 text-cyan-800",
     badge: "New",
     keywords: "page size paper size change size scale fit a4 a3 a5 letter legal tabloid margins n-up 2-up 4-up pages per sheet",
   },
@@ -200,7 +219,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Keep the part of the page you choose.",
     icon: Crop,
     category: "organize",
-    tint: "bg-lime-100 text-lime-800",
     badge: "New",
     custom: "crop",
     keywords: "crop cut trim margins white space edges border clip area box pages remove",
@@ -212,7 +230,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Make a PDF smaller.",
     icon: Minimize2,
     category: "optimize",
-    tint: "bg-emerald-100 text-emerald-700",
     keywords: "shrink reduce size smaller organise",
   },
   {
@@ -222,7 +239,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Recover a PDF that won't open.",
     icon: Wrench,
     category: "optimize",
-    tint: "bg-amber-100 text-amber-800",
     badge: "New",
     keywords: "repair fix recover restore corrupt corrupted damaged broken file won't open cannot open truncated xref error",
   },
@@ -233,7 +249,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Each page as an image.",
     icon: ImageIcon,
     category: "convert",
-    tint: "bg-amber-100 text-amber-700",
     keywords: "png jpeg image photo picture",
   },
   {
@@ -243,7 +258,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Photos and pictures into one PDF.",
     icon: FileImage,
     category: "convert",
-    tint: "bg-orange-100 text-orange-700",
     keywords: "png jpeg image photo picture webp gif bmp tiff avif heic svg",
     aliases: ["Image to PDF", "Picture to PDF", "Photo to PDF", "JPEG to PDF", "Images to PDF"],
   },
@@ -254,7 +268,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Photograph pages with your phone and get one tidy PDF.",
     icon: ScanLine,
     category: "convert",
-    tint: "bg-teal-100 text-teal-800",
     badge: "New",
     custom: "scan",
     keywords: "scanner scan document paper camera phone mobile photo receipt letter form contract notes whiteboard flatten perspective crop black white",
@@ -267,7 +280,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "PNG images into one PDF.",
     icon: Images,
     category: "convert",
-    tint: "bg-sky-100 text-sky-800",
     keywords: "image screenshot picture transparent",
   },
   {
@@ -277,7 +289,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "WebP images into one PDF.",
     icon: ImageUp,
     category: "convert",
-    tint: "bg-lime-100 text-lime-800",
     keywords: "image picture web google",
   },
   {
@@ -287,7 +298,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "iPhone photos into one PDF.",
     icon: Camera,
     category: "convert",
-    tint: "bg-zinc-200 text-zinc-800",
     keywords: "heif iphone ipad apple ios photo picture",
   },
   {
@@ -297,7 +307,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Every page of a TIFF into one PDF.",
     icon: Layers2,
     category: "convert",
-    tint: "bg-stone-200 text-stone-800",
     keywords: "tif scan scanner fax multipage image",
   },
   {
@@ -307,7 +316,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "SVG logos, icons and drawings into a PDF.",
     icon: PenTool,
     category: "convert",
-    tint: "bg-fuchsia-100 text-fuchsia-700",
     keywords: "vector logo icon drawing graphic illustrator inkscape",
   },
   {
@@ -317,7 +325,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "A text file as a tidy, printable PDF.",
     icon: LetterText,
     category: "convert",
-    tint: "bg-slate-200 text-slate-800",
     keywords: "text plain notepad log code notes csv tsv json xml yaml",
     // CSV is named by Excel to PDF, which lays it out as a table; here it is found by its words.
     aliases: ["Text to PDF", "Log to PDF"],
@@ -329,7 +336,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Headings, lists, tables and code, laid out as a PDF.",
     icon: Heading,
     category: "convert",
-    tint: "bg-indigo-100 text-indigo-700",
     keywords: "md readme notes documentation github",
     aliases: ["MD to PDF"],
   },
@@ -340,7 +346,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a web page, an HTML file or pasted HTML as a PDF.",
     icon: Globe,
     category: "convert",
-    tint: "bg-sky-100 text-sky-900",
     badge: "New",
     custom: "web-to-pdf",
     keywords: "html htm xhtml url link address web page webpage website site article blog receipt print save convert download offline archive",
@@ -353,7 +358,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Plain text in reading order.",
     icon: FileType2,
     category: "extract",
-    tint: "bg-sky-100 text-sky-700",
   },
   {
     slug: "pdf-to-markdown",
@@ -362,7 +366,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Clean Markdown with structure kept.",
     icon: FileCode2,
     category: "extract",
-    tint: "bg-blue-100 text-blue-700",
   },
   {
     slug: "extract-tables",
@@ -371,7 +374,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Every table as CSV.",
     icon: Table2,
     category: "extract",
-    tint: "bg-lime-100 text-lime-700",
   },
   {
     slug: "pdf-to-chunks",
@@ -380,7 +382,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "JSON chunks for AI pipelines.",
     icon: Boxes,
     category: "extract",
-    tint: "bg-teal-100 text-teal-700",
   },
   {
     slug: "pdf-to-word",
@@ -389,7 +390,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Editable DOCX with headings and tables.",
     icon: FileText,
     category: "convert",
-    tint: "bg-blue-100 text-blue-700",
   },
   {
     slug: "word-to-pdf",
@@ -398,7 +398,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Word documents to PDF, laid out as in Word.",
     icon: FileType,
     category: "convert",
-    tint: "bg-indigo-100 text-indigo-800",
     badge: "New",
     custom: "office",
     keywords: "docx doc odt rtf microsoft office word document writer libreoffice openoffice letter cv resume report",
@@ -411,7 +410,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Translate a PDF, as a Word file and, for most languages, a PDF.",
     icon: Languages,
     category: "convert",
-    tint: "bg-gradient-to-br from-sky-100 to-violet-100 text-sky-800",
     badge: "AI",
     custom: "translate",
     keywords:
@@ -425,7 +423,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "An archival PDF/A-2b copy, checked before you download it.",
     icon: Archive,
     category: "convert",
-    tint: "bg-stone-200 text-stone-800",
     badge: "New",
     keywords: "pdfa pdf/a pdf/a-2b pdf/a-3b pdf/a-1b 2b 3b archive archival archiving long-term preserve preservation iso 19005 court filing e-filing records compliance validate conform",
     aliases: ["PDF/A Converter", "Archive PDF", "PDF/A-2b", "Convert to PDF/A"],
@@ -437,7 +434,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Tables into spreadsheets.",
     icon: Sheet,
     category: "convert",
-    tint: "bg-green-100 text-green-700",
   },
   {
     slug: "excel-to-pdf",
@@ -446,7 +442,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Spreadsheets to PDF, each sheet fitted to the page.",
     icon: FileSpreadsheet,
     category: "convert",
-    tint: "bg-emerald-100 text-emerald-800",
     badge: "New",
     custom: "office",
     keywords: "xlsx xls ods csv spreadsheet sheet sheets workbook microsoft office calc table libreoffice openoffice budget invoice",
@@ -459,7 +454,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Each page as a slide.",
     icon: FileSliders,
     category: "convert",
-    tint: "bg-orange-100 text-orange-800",
   },
   {
     slug: "pptx-to-pdf",
@@ -468,7 +462,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "PowerPoint slides as a PDF.",
     icon: Presentation,
     category: "slides",
-    tint: "bg-orange-100 text-orange-700",
     custom: "pptx-to-pdf",
     keywords: "ppt powerpoint",
   },
@@ -479,7 +472,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Edit slide text, then save.",
     icon: PencilRuler,
     category: "slides",
-    tint: "bg-rose-100 text-rose-700",
     custom: "pptx-editor",
   },
   {
@@ -489,7 +481,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a shared deck as PDF.",
     icon: FileDown,
     category: "slides",
-    tint: "bg-yellow-100 text-yellow-800",
     custom: "slides-import",
     slides: { format: "pdf" },
   },
@@ -500,7 +491,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a shared deck as PPTX.",
     icon: GalleryHorizontalEnd,
     category: "slides",
-    tint: "bg-amber-100 text-amber-800",
     custom: "slides-import",
     slides: { format: "pptx" },
   },
@@ -511,7 +501,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Summarise a PDF and ask questions.",
     icon: MessagesSquare,
     category: "extract",
-    tint: "bg-gradient-to-br from-violet-100 to-fuchsia-100 text-violet-700",
     badge: "AI",
     custom: "assistant",
     aliases: ["AI Assistant", "Ask PDF", "Summarise PDF", "Summarize PDF"],
@@ -523,7 +512,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Make scans searchable.",
     icon: ScanText,
     category: "extract",
-    tint: "bg-indigo-100 text-indigo-700",
   },
   {
     slug: "protect-pdf",
@@ -532,7 +520,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Add a password.",
     icon: Lock,
     category: "security",
-    tint: "bg-red-100 text-red-700",
     keywords: "encrypt lock",
   },
   {
@@ -542,7 +529,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Remove a password.",
     icon: LockOpen,
     category: "security",
-    tint: "bg-yellow-100 text-yellow-800",
     keywords: "decrypt remove password",
   },
   {
@@ -552,7 +538,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Remove names, numbers and areas for good.",
     icon: EyeOff,
     category: "security",
-    tint: "bg-slate-200 text-slate-800",
     badge: "New",
     custom: "redact",
     keywords:
@@ -565,7 +550,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Number every page.",
     icon: Hash,
     category: "edit",
-    tint: "bg-rose-100 text-rose-700",
   },
   {
     slug: "watermark-pdf",
@@ -574,7 +558,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Stamp text across every page.",
     icon: Stamp,
     category: "edit",
-    tint: "bg-purple-100 text-purple-700",
   },
   {
     slug: "flatten-pdf",
@@ -583,7 +566,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Make fields and comments part of the page.",
     icon: Layers,
     category: "edit",
-    tint: "bg-sky-100 text-sky-800",
     keywords: "flatten flattened form fields fillable annotations comments lock non-editable read-only print acroform",
   },
   {
@@ -593,7 +575,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "See what changed between two versions.",
     icon: FileDiff,
     category: "edit",
-    tint: "bg-orange-100 text-orange-800",
     badge: "New",
     custom: "compare",
     keywords: "compare comparison diff difference differences changes changed versions revision redline track changes contract side by side overlay check two files",
@@ -606,7 +587,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Change text, add text, shapes, links and form fields.",
     icon: PenLine,
     category: "edit",
-    tint: "bg-teal-100 text-teal-700",
     editor: true,
   },
   {
@@ -616,7 +596,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Click a line and change its text, size or colour.",
     icon: TextCursor,
     category: "edit",
-    tint: "bg-emerald-100 text-emerald-800",
     badge: "New",
     editor: true,
     keywords:
@@ -630,7 +609,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Fill in forms and sign.",
     icon: Signature,
     category: "edit",
-    tint: "bg-cyan-100 text-cyan-700",
     editor: true,
     keywords: "esign signature",
     aliases: ["Sign PDF", "Fill PDF Form"],
@@ -642,7 +620,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a video as MP4.",
     icon: Clapperboard,
     category: "media",
-    tint: "bg-red-100 text-red-700",
     custom: "media",
     media: { platform: "youtube", kind: "mp4", defaultHeight: 720 },
     keywords: "shorts video downloader",
@@ -654,7 +631,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Full HD MP4 with sound.",
     icon: MonitorPlay,
     category: "media",
-    tint: "bg-gradient-to-br from-amber-100 to-fuchsia-100 text-fuchsia-700",
     badge: "Pro",
     custom: "media",
     media: { platform: "youtube", kind: "mp4", defaultHeight: 1080 },
@@ -666,7 +642,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a video in HD as MP4.",
     icon: MonitorPlay,
     category: "media",
-    tint: "bg-rose-100 text-rose-700",
     custom: "media",
     media: { platform: "youtube", kind: "mp4", defaultHeight: 720 },
   },
@@ -677,7 +652,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a video's audio as MP3.",
     icon: AudioLines,
     category: "media",
-    tint: "bg-orange-100 text-orange-700",
     custom: "media",
     media: { platform: "youtube", kind: "mp3" },
     keywords: "shorts music song sound",
@@ -689,7 +663,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Download a whole playlist, or export its list.",
     icon: ListVideo,
     category: "media",
-    tint: "bg-violet-100 text-violet-700",
     custom: "playlist",
   },
   {
@@ -699,7 +672,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save an X video as MP4.",
     icon: Film,
     category: "media",
-    tint: "bg-zinc-200 text-zinc-800",
     custom: "media",
     media: { platform: "x", kind: "mp4", defaultHeight: 720 },
     keywords: "tweet gif video downloader",
@@ -711,7 +683,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save an X video's audio.",
     icon: Music2,
     category: "media",
-    tint: "bg-sky-100 text-sky-800",
     custom: "media",
     media: { platform: "x", kind: "mp3" },
     keywords: "tweet sound music",
@@ -723,7 +694,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a TikTok as MP4.",
     icon: Video,
     category: "media",
-    tint: "bg-cyan-100 text-cyan-800",
     custom: "media",
     media: { platform: "tiktok", kind: "mp4", defaultHeight: 720 },
     keywords: "video downloader",
@@ -735,7 +705,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a TikTok's audio.",
     icon: Music,
     category: "media",
-    tint: "bg-pink-100 text-pink-700",
     custom: "media",
     media: { platform: "tiktok", kind: "mp3" },
     aliases: ["TikTok audio", "TikTok sound", "TikTok music"],
@@ -747,7 +716,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a Reel or video post as MP4.",
     icon: SquarePlay,
     category: "media",
-    tint: "bg-gradient-to-br from-fuchsia-100 to-amber-100 text-fuchsia-700",
     custom: "media",
     media: { platform: "instagram", kind: "mp4", defaultHeight: 720 },
     keywords: "ig insta reel reels video downloader",
@@ -759,7 +727,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Save a Reel's audio.",
     icon: AudioLines,
     category: "media",
-    tint: "bg-amber-100 text-amber-800",
     custom: "media",
     media: { platform: "instagram", kind: "mp3" },
     keywords: "ig insta reel reels sound music",
@@ -771,7 +738,6 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "See which songs a track samples, from a link or its name.",
     icon: Disc3,
     category: "media",
-    tint: "bg-violet-100 text-violet-800",
     badge: "New",
     custom: "samples",
     keywords: "sample samples sampled interpolation cover covers remix music song who sampled",
@@ -783,11 +749,12 @@ const ALL_TOOLS: ToolMeta[] = [
     description: "Make a video smaller, as an MP4.",
     icon: Shrink,
     category: "media",
-    tint: "bg-emerald-100 text-emerald-800",
     keywords: "compressor reduce shrink size smaller mp4 mov webm",
     aliases: ["Video Compressor", "Reduce Video Size"],
   },
 ];
+
+const ALL_TOOLS: ToolMeta[] = CATALOGUE.map((t) => ({ ...t, tint: HUE_TINT[CATEGORY_HUE[t.category]] }));
 
 const isYoutubeTool = (t: ToolMeta) => t.media?.platform === "youtube" || t.custom === "playlist";
 

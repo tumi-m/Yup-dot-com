@@ -487,7 +487,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
             animate={{ opacity: 1, y: 0 }}
             exit={EXIT}
             transition={ENTER_T}
-            className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/5"
+            className="rounded-3xl border border-transparent bg-card p-5 shadow-xl shadow-graphite-900/10"
           >
             <label htmlFor="playlist-url" className="mb-2 block text-sm font-medium">
               Playlist link
@@ -610,7 +610,7 @@ export function PlaylistDownloader({ tier }: { tier: Tier }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={EXIT}
             transition={ENTER_T}
-            className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl shadow-primary/5"
+            className="overflow-hidden rounded-3xl border border-transparent bg-card shadow-xl shadow-graphite-900/10"
           >
             {/* Header */}
             <div className="flex items-start gap-4 p-5">

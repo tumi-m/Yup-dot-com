@@ -33,7 +33,7 @@ export function QuickFindButton({ compact = false, className }: { compact?: bool
       className={cn(
         compact
           ? "flex h-11 w-11 items-center justify-center rounded-lg text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          : "glass-card flex h-10 items-center gap-2 rounded-full pl-3.5 pr-2 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11",
+          : "flex h-10 items-center gap-2 rounded-full border border-foreground/15 bg-foreground/[0.04] pl-3.5 pr-2 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11",
         className
       )}
     >
@@ -41,7 +41,7 @@ export function QuickFindButton({ compact = false, className }: { compact?: bool
       {!compact && (
         <>
           <span>Search tools</span>
-          <kbd className="rounded-md border border-border bg-background/70 px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground">
+          <kbd className="rounded-md border border-foreground/20 px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground">
             {label}
           </kbd>
         </>

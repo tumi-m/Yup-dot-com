@@ -16,8 +16,7 @@ function PlanBadge({ plan, billing, full = false }: { plan: PlanId; billing?: Bi
   const { name, until } = planBadge(plan, billing);
   return (
     <span className="flex items-center gap-2" data-testid="plan-badge">
-      {/* Ends on fuchsia-700: white text stays above 4.5:1 across the whole pill. */}
-      <span className="whitespace-nowrap rounded-full bg-gradient-to-r from-primary to-fuchsia-700 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white">
+      <span className="whitespace-nowrap rounded-full bg-indigo-900 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-200">
         {name}
       </span>
       {/* Tester time: the end date beside the pill, from lg up in the header. */}

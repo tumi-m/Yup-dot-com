@@ -717,7 +717,7 @@ export function MediaDownloader({ config, tier }: { config: MediaToolConfig; tie
             exit={EXIT}
             transition={ENTER_T}
             onAnimationStart={(def) => def !== EXIT && flow.release()}
-            className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/5"
+            className="rounded-3xl border border-transparent bg-card p-5 shadow-xl shadow-graphite-900/10"
             aria-busy={loading}
           >
             <label htmlFor="media-url" className="mb-2 block text-sm font-medium">
@@ -837,7 +837,7 @@ export function MediaDownloader({ config, tier }: { config: MediaToolConfig; tie
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={EXIT}
             transition={ENTER_T}
-            className="flex flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-xl shadow-primary/5"
+            className="flex flex-1 flex-col overflow-hidden rounded-3xl border border-transparent bg-card shadow-xl shadow-graphite-900/10"
           >
             <div className="flex gap-3 p-4 sm:gap-4 sm:p-5">
               <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-xl bg-secondary sm:h-24 sm:w-40">
@@ -1164,10 +1164,10 @@ export function MediaDownloader({ config, tier }: { config: MediaToolConfig; tie
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, transition: EXIT_T }}
             transition={{ duration: DUR.slow, ease: EASE_OUT, opacity: ENTER_T }}
-            className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-3xl border border-border bg-card p-8 text-center shadow-xl shadow-primary/5"
+            className="relative flex flex-1 flex-col justify-center overflow-hidden rounded-3xl border border-transparent bg-card p-8 text-center shadow-xl shadow-graphite-900/10"
           >
             <SuccessBadge icon={kind === "mp3" ? Music2 : Film} />
-            <h2 ref={focusRef("ready")} tabIndex={-1} className="mx-auto mt-5 rounded-lg px-2 text-2xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <h2 ref={focusRef("ready")} tabIndex={-1} className="mx-auto mt-5 rounded-lg px-2 font-display text-3xl font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring">
               Your download has started
             </h2>
             {/* A long name is cut, never the size after it. */}

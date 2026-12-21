@@ -56,7 +56,7 @@ export async function CompareAbout() {
   return (
     <section className="mx-auto mt-16 max-w-2xl space-y-10 text-sm leading-relaxed text-muted-foreground" aria-labelledby="compare-about">
       <div>
-        <h2 id="compare-about" className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 id="compare-about" className="font-display text-3xl font-bold text-foreground">
           See what changed between two PDFs
         </h2>
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -71,7 +71,7 @@ export async function CompareAbout() {
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Questions</h2>
+        <h2 className="font-display text-xl font-bold text-foreground">Questions</h2>
         <dl className="mt-3 space-y-4">
           {all.map((f) => (
             <div key={f.q}>

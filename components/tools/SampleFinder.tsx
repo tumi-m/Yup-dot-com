@@ -496,7 +496,7 @@ export function SampleFinder({ tier }: { tier: Tier }) {
               exit={EXIT}
               transition={ENTER_T}
               onAnimationStart={(def) => def !== EXIT && flow.release()}
-              className="rounded-3xl border border-border bg-card p-5 shadow-xl shadow-primary/5"
+              className="rounded-3xl border border-transparent bg-card p-5 shadow-xl shadow-graphite-900/10"
               aria-busy={identifying}
             >
               <label htmlFor="sample-input" className="mb-2 block text-sm font-medium">
@@ -666,7 +666,7 @@ export function SampleFinder({ tier }: { tier: Tier }) {
                 )}
               </AnimatePresence>
 
-              <section aria-label="Results" className="rounded-3xl border border-border bg-card p-4 shadow-xl shadow-primary/5 sm:p-5" data-testid="results" data-state={results.state}>
+              <section aria-label="Results" className="rounded-3xl border border-transparent bg-card p-4 shadow-xl shadow-graphite-900/10 sm:p-5" data-testid="results" data-state={results.state}>
                 <ResultNotes
                   results={results}
                   note={note}

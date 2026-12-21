@@ -75,7 +75,7 @@ export function SongCard({
   const [broken, setBroken] = useState<string | null>(null);
   const thumbnail = video?.thumbnail && video.thumbnail !== broken ? video.thumbnail : null;
   return (
-    <div data-testid="song-card" className="rounded-3xl border border-border bg-card shadow-xl shadow-primary/5">
+    <div data-testid="song-card" className="rounded-3xl border border-transparent bg-card shadow-xl shadow-graphite-900/10">
       <div className="flex gap-3 p-4 sm:gap-4 sm:p-5">
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-secondary sm:h-24 sm:w-24">
           {thumbnail ? (

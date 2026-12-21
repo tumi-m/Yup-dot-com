@@ -4,30 +4,54 @@ export const alt = "PDF Wizard";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+/** Rings of dusk round the sun, widest first: the home page's sky. */
+const RINGS: [number, string][] = [
+  [1160, "#1A2479"],
+  [960, "#202E84"],
+  [780, "#3245AC"],
+  [620, "#4358DC"],
+  [450, "#FFA28C"],
+  [370, "#FCD090"],
+  [290, "#FFF5E8"],
+];
+const SUN = { x: 890, y: 330 };
+
+/** "PDF Wizard" in the site's display face (Gabarito Bold), as an outline: the image has no web fonts. */
+const WORDMARK =
+  "M17.4 47.1H29.6Q35.1 47.1 38.2 44.3Q41.2 41.6 41.2 36.6Q41.2 31.3 38.2 28.6Q35.1 26 29.7 26H17.3L20.6 22.7V80H6V11.9H30.7Q38.4 11.9 44.1 14.9Q49.8 17.9 53 23.4Q56.1 29 56.1 36.6Q56.1 44.2 53 49.8Q49.8 55.3 44.1 58.2Q38.3 61.2 30.7 61.2H17.4ZM62.4 80V11.9H86.2Q96.8 11.9 104.5 15.9Q112.1 20 116.2 27.6Q120.4 35.3 120.4 46Q120.4 56.8 116.2 64.4Q112.1 72 104.4 76Q96.7 80 86.1 80ZM77 71.4 71.2 65.9H85.1Q91.2 65.9 95.8 63.9Q100.3 61.8 102.9 57.4Q105.4 53 105.4 46Q105.4 39.1 102.9 34.7Q100.4 30.3 95.9 28.1Q91.3 26 85.2 26H70.5L77 21.7ZM137.3 54.2V40.2H164.9V54.2ZM141.6 80H127V11.9H169.9V26H136.5L141.6 19.9ZM258.3 80 240.5 21.2 237.7 11.9H251.7L269.9 71.9L262.8 71.5L278.3 11.9H293.1L274.4 80ZM215.1 80 196.4 11.9H211.1L226.7 71.5L219.6 71.9L237.7 11.9H251.7L249 21.2L231.2 80ZM312.7 80H298.1V31.1H312.7ZM296.8 15.7Q296.8 11.8 299.2 9.4Q301.5 7 305.4 7Q309.3 7 311.7 9.4Q314 11.8 314 15.7Q314 19.5 311.7 21.8Q309.3 24.2 305.4 24.2Q301.5 24.2 299.2 21.8Q296.8 19.5 296.8 15.7ZM360.8 67.1V80H320.3V68.7L348.5 37.3L354 44H320.8V31.1H360.4V42.4L332.1 73.9L327.6 67.1ZM383.1 81.3Q377.8 81.3 373.8 79.2Q369.7 77.2 367.5 73.5Q365.3 69.8 365.3 64.9Q365.3 59.7 367.7 56Q370.1 52.4 374.1 50.4Q378.2 48.4 383.2 48.4Q390.5 48.4 395 51.7Q399.5 55 401 61.2L394.7 60.1V48.7Q394.7 46 392.8 44Q390.9 42 386.7 42Q384 42 380.5 42.6Q377 43.3 373.3 45.1L369 34.7Q373.4 32.5 378.4 31.2Q383.5 29.9 388.8 29.9Q395.6 29.9 400.2 32.3Q404.8 34.7 407.1 39.1Q409.3 43.5 409.3 49.3V80H397.4L394.5 70.5L401 68.5Q399.4 74.5 394.9 77.9Q390.4 81.3 383.1 81.3ZM387.6 70.9Q390.9 70.9 392.9 69.2Q394.8 67.5 394.8 64.9Q394.8 62.1 392.9 60.5Q390.9 58.9 387.6 58.9Q384.3 58.9 382.4 60.5Q380.5 62.1 380.5 64.9Q380.5 67.5 382.4 69.2Q384.3 70.9 387.6 70.9ZM428.3 31.1 432.1 44.6V80H417.5V31.1ZM428.9 52.7 426.4 51.6V40.3L427.3 39.1Q428.5 37.4 430.8 35.2Q433 33 436.1 31.4Q439.1 29.9 442.3 29.9Q443.9 29.9 445.2 30.1Q446.5 30.3 447.3 30.8V44.1H444Q437.6 44.1 434 46.2Q430.3 48.2 428.9 52.7ZM472.3 81.2Q465.7 81.2 460.6 78Q455.5 74.7 452.6 68.8Q449.8 63 449.8 55.5Q449.8 48 452.7 42.2Q455.6 36.4 460.7 33.1Q465.8 29.9 472.4 29.9Q478.9 29.9 483.6 32.8Q488.4 35.8 491 41.5Q493.7 47.2 493.7 55.5Q493.7 63.4 491 69.2Q488.3 74.9 483.5 78.1Q478.7 81.2 472.3 81.2ZM475.1 67.5Q479.6 67.5 482.6 64.2Q485.5 60.8 485.5 55.5Q485.5 50.3 482.6 47Q479.6 43.6 475.1 43.6Q470.6 43.6 467.6 47Q464.7 50.3 464.7 55.5Q464.7 60.8 467.6 64.2Q470.6 67.5 475.1 67.5ZM488.5 80 484.8 67.5H485.7V44.7H484.8V11.9H499.4V80Z";
+
 /** The shared-link preview for every page. */
 export default function OpengraphImage() {
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "linear-gradient(135deg, #10175F 0%, #3245AC 45%, #E2664B 80%, #E0A23A 120%)",
-          color: "white",
-        }}
-      >
-        <svg width="160" height="160" viewBox="0 0 24 24">
-          <rect width="24" height="24" rx="6" fill="#3A4FD1" />
-          <path d="M5 18.5c0-.9 3.1-1.6 7-1.6s7 .7 7 1.6-3.1 1.6-7 1.6-7-.7-7-1.6Z" fill="#ffffff" opacity="0.45" />
-          <path d="M12 3.2c.4 0 .7.25.85.66l4.3 11.7c.18.49-.16 1-.68 1.08-1.2.2-2.8.36-4.47.36s-3.27-.16-4.47-.36c-.52-.08-.86-.59-.68-1.08l4.3-11.7c.15-.41.45-.66.85-.66Z" fill="#ffffff" />
-          <path d="M12 7.6l.62 1.45 1.55.18-1.16 1.05.35 1.53-1.36-.8-1.36.8.35-1.53-1.16-1.05 1.55-.18L12 7.6Z" fill="#E0A23A" />
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#10175F", color: "white", position: "relative" }}>
+        {RINGS.map(([d, color]) => (
+          <div
+            key={d}
+            style={{ position: "absolute", left: SUN.x - d / 2, top: SUN.y - d / 2, width: d, height: d, borderRadius: d, background: color }}
+          />
+        ))}
+        <svg width="1200" height="200" viewBox="0 0 1440 200" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0 }}>
+          <path d="M0 104C180 34 360 58 560 92S900 150 1080 82 1340 36 1440 66V200H0Z" fill="#5467D8" />
+          <path d="M0 138C160 168 300 174 480 132S800 68 980 122 1280 182 1440 122V200H0Z" fill="#3245AC" />
+          <path d="M0 172C220 126 420 136 640 170S1060 198 1220 164 1380 148 1440 156V200H0Z" fill="#10175F" />
         </svg>
-        <div style={{ marginTop: 40, fontSize: 96, fontWeight: 700, letterSpacing: -2 }}>PDF Wizard</div>
-        <div style={{ marginTop: 12, fontSize: 40, opacity: 0.85 }}>PDFs, slides and video. Free, no sign-up.</div>
+        <svg width="250" height="225" viewBox="0 0 200 180" style={{ position: "absolute", left: SUN.x - 125, top: SUN.y - 125 }}>
+          <ellipse cx="100" cy="146" rx="88" ry="22" fill="#202E84" />
+          <ellipse cx="100" cy="142" rx="88" ry="20" fill="#3245AC" />
+          <path d="M48 142C66 98 80 60 95 30 102 14 118 4 142 12 128 15 119 23 116 36 122 72 136 106 153 142 122 153 78 153 48 142Z" fill="#3A4FD1" />
+          <path d="M54 127C84 137 118 137 147 127L153 142C122 153 78 153 48 142Z" fill="#E0A23A" />
+          <path d="M101 72c1.6 12 6.4 17 19 19-12.6 2-17.4 7-19 19-1.6-12-6.4-17-19-19 12.6-2 17.4-7 19-19Z" fill="#FCD090" />
+        </svg>
+        <div style={{ position: "absolute", left: 72, top: 150, display: "flex", flexDirection: "column" }}>
+          <svg width="503" height="105" viewBox="0 0 503 105">
+            <path d={WORDMARK} fill="#ffffff" />
+          </svg>
+          <div style={{ marginTop: 14, fontSize: 38, color: "#E4EBFE", display: "flex", flexDirection: "column" }}>
+            <span>PDFs, slides and video.</span>
+            <span>Free, no sign-up.</span>
+          </div>
+        </div>
       </div>
     ),
     size

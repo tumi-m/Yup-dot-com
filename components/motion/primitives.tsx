@@ -6,7 +6,6 @@ import {
   motion,
   useAnimate,
   useInView,
-  useMotionTemplate,
   useMotionValue,
   useReducedMotion,
   useTransform,
@@ -213,53 +212,6 @@ export function PillLabel({
     >
       {children}
     </motion.span>
-  );
-}
-
-/**
- * A card with a soft light that follows the cursor. Lifts 2px on hover (in
- * fast, out a little slower), and on keyboard focus of the link that wraps it.
- */
-export function SpotlightCard({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const x = useMotionValue(-200);
-  const y = useMotionValue(-200);
-  const background = useMotionTemplate`radial-gradient(260px circle at ${x}px ${y}px, hsl(var(--primary) / 0.12), transparent 70%)`;
-  // Read layout once per hover, not on every pointer move.
-  const rect = useRef<DOMRect | null>(null);
-
-  return (
-    <div
-      className={cn(
-        "group relative overflow-hidden transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/5 hover:duration-150 group-focus-visible/link:-translate-y-0.5 motion-reduce:transform-none",
-        className
-      )}
-      onPointerEnter={(e) => {
-        rect.current = e.currentTarget.getBoundingClientRect();
-      }}
-      onPointerMove={(e) => {
-        const r = (rect.current ??= e.currentTarget.getBoundingClientRect());
-        x.set(e.clientX - r.left);
-        y.set(e.clientY - r.top);
-      }}
-      onPointerLeave={() => {
-        rect.current = null;
-        x.set(-200);
-        y.set(-200);
-      }}
-    >
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:duration-150"
-        style={{ background }}
-      />
-      {children}
-    </div>
   );
 }
 

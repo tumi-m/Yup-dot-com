@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Gabarito, Inter } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import "./globals.css";
@@ -7,12 +7,13 @@ import { siteUrl } from "@/lib/site";
 import { GA_ID, consentBootstrapScript } from "@/lib/analytics";
 import "@/lib/server-secrets";
 import { MotionProvider } from "@/components/motion/primitives";
-import { LiquidBackdrop } from "@/components/motion/LiquidBackdrop";
+import { ScrollThread } from "@/components/motion/ScrollThread";
 import { SkipLink } from "@/components/SkipLink";
 import { Analytics } from "@/components/analytics/Analytics";
 import { REDEEM_FRAGMENT_SCRIPT } from "@/lib/tester-access";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const gabarito = Gabarito({ subsets: ["latin"], variable: "--font-display" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -59,7 +60,7 @@ export default async function RootLayout({
   // The Content-Security-Policy's nonce for this response (proxy.ts).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={inter.variable} data-scroll-behavior="smooth">
+    <html lang="en" className={`${inter.variable} ${gabarito.variable}`} data-scroll-behavior="smooth">
       <head>
         {/* First thing on every page: a tester link's code (/redeem#CODE)
             leaves the address bar before analytics or any other script can
@@ -75,7 +76,7 @@ export default async function RootLayout({
             {consentBootstrapScript()}
           </Script>
         )}
-        <LiquidBackdrop />
+        <ScrollThread />
         <SkipLink />
         {GA_ID && <Analytics gaId={GA_ID} />}
         <MotionProvider>{children}</MotionProvider>

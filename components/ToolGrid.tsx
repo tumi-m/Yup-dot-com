@@ -12,44 +12,37 @@ import {
   EXIT_T,
   PillLabel,
   POP_IN,
-  Reveal,
   SPRING_LAYOUT,
-  SpotlightCard,
   staggerDelay,
 } from "@/components/motion/primitives";
 import { filterTools, parsePill, pillLabel, rovingIndex, TOOL_PILLS, type ToolPill } from "@/components/tool-filter";
+import { ToolBadge } from "@/components/ToolBadge";
 import { cn } from "@/lib/utils";
 
-/** Icon and name only below sm, so the phone grid is two compact columns. */
+/**
+ * A sheet of paper per tool, in its category's colour: pointing at one turns
+ * its corner over. Icon and name only below sm, so the phone grid is two
+ * compact columns.
+ */
 function ToolCard({ tool }: { tool: ToolMeta }) {
   return (
     <Link
       href={`/tools/${tool.slug}`}
-      className="group/link block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
     >
-      <SpotlightCard className="h-full glass-card rounded-2xl p-4 hover:border-primary/40 sm:p-5">
-        <div className="relative flex flex-col items-start gap-3 sm:flex-row sm:gap-4">
-          <div
-            className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-110 group-hover:duration-150 motion-reduce:transform-none",
-              tool.tint
-            )}
-          >
-            <tool.icon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold leading-snug transition-colors duration-200 group-hover:text-primary group-hover:duration-100 sm:text-base">
-              {tool.name}
-              {tool.badge && (
-                <span className="rounded-full bg-gradient-to-r from-primary to-fuchsia-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                  {tool.badge}
-                </span>
-              )}
-            </p>
-            <p className="mt-1 hidden text-sm text-muted-foreground sm:line-clamp-2">{tool.description}</p>
-          </div>
+      <div className="paper-card relative flex h-full flex-col items-start gap-3 rounded-2xl p-4 group-hover:-translate-y-0.5 motion-reduce:transform-none sm:flex-row sm:gap-4 sm:p-5">
+        <span aria-hidden className={cn("dog-ear !bg-transparent", tool.tint)} />
+        <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", tool.tint)}>
+          <tool.icon className="h-5 w-5" />
         </div>
-      </SpotlightCard>
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold leading-snug sm:text-base">
+            {tool.name}
+            {tool.badge && <ToolBadge badge={tool.badge} />}
+          </p>
+          <p className="mt-1 hidden text-sm text-muted-foreground sm:line-clamp-2">{tool.description}</p>
+        </div>
+      </div>
     </Link>
   );
 }
@@ -57,23 +50,12 @@ function ToolCard({ tool }: { tool: ToolMeta }) {
 const GRID = "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
 
 /**
- * Tool catalogue. With `filterable`, adds instant search and category pills.
- * Filtering keeps one grid: cards that leave fade out together, the ones that
- * stay glide to their new places, and new ones fade in, so the page never
- * empties and nothing below slides under the cards that are leaving.
+ * Tool catalogue, with instant search and category pills. Filtering keeps one
+ * grid: cards that leave fade out together, the ones that stay glide to their
+ * new places, and new ones fade in, so the page never empties and nothing
+ * below slides under the cards that are leaving.
  */
-export function ToolGrid({ filterable = false }: { filterable?: boolean }) {
-  if (!filterable) {
-    return (
-      <div className={GRID}>
-        {TOOLS.map((tool) => (
-          <Reveal key={tool.slug}>
-            <ToolCard tool={tool} />
-          </Reveal>
-        ))}
-      </div>
-    );
-  }
+export function ToolGrid() {
   // Reading the URL's search params suspends a statically rendered page.
   return (
     <Suspense fallback={<StaticGrid />}>
@@ -196,7 +178,7 @@ function FilterableGrid() {
       <p className="sr-only" aria-live="polite">
         {status}
       </p>
-      <div className="mx-auto mb-8 flex max-w-5xl flex-col items-center gap-4">
+      <div className="mx-auto mb-10 flex max-w-5xl flex-col items-center gap-5">
         <div className="relative w-full max-w-md">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -209,7 +191,7 @@ function FilterableGrid() {
             }}
             placeholder="Search tools"
             aria-label="Search tools"
-            className="h-12 w-full rounded-full border border-input bg-background pl-11 pr-12 text-sm shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-ring [&::-webkit-search-cancel-button]:hidden"
+            className="h-12 w-full rounded-full border border-input bg-card pl-11 pr-12 text-sm shadow-sm outline-none transition-shadow focus:ring-2 focus:ring-ring [&::-webkit-search-cancel-button]:hidden"
           />
           {/* A plain wrapper centres the button; motion owns the button's transform. */}
           <span className="absolute inset-y-0 right-0.5 flex items-center">
@@ -265,7 +247,7 @@ function FilterableGrid() {
                 onClick={() => select(p)}
                 className={cn(
                   "relative h-11 shrink-0 snap-center whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:h-9 sm:pointer-coarse:h-11",
-                  !active && "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  !active && "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 )}
               >
                 {active && (

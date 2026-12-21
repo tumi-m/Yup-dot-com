@@ -116,8 +116,9 @@ export function ToolDropzone({
       {...rest}
       {...handlers}
       className={cn(
-        "group relative overflow-hidden rounded-3xl border-2 border-dashed bg-card p-10 text-center transition-[border-color,background-color] duration-150",
-        over ? "border-primary bg-primary/5" : "border-border hover:border-primary/60",
+        // A sheet of paper with a cutting line just inside its edge.
+        "group relative overflow-hidden rounded-3xl border-2 border-transparent bg-card p-10 text-center shadow-xl shadow-graphite-900/10 outline-dashed outline-2 -outline-offset-[14px] transition-[outline-color,background-color] duration-150",
+        over ? "bg-indigo-50 outline-primary" : "outline-graphite-300 hover:outline-primary/60",
         className
       )}
     >
@@ -126,7 +127,7 @@ export function ToolDropzone({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,hsl(var(--primary)/0.10),transparent_60%)] opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-hover:duration-150"
       />
       <DropTile dragging={over} drops={drops} busy={busy} icon={icon} className={tileClassName} />
-      <p className="relative mt-4 text-lg font-semibold">{over ? dragLabel : label}</p>
+      <p className="relative mt-4 font-display text-2xl font-bold">{over ? dragLabel : label}</p>
       <div className={cn("relative", over && "invisible")}>{children}</div>
     </div>
   );

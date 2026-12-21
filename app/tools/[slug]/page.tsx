@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { MarketingNav } from "@/components/MarketingNav";
 import { ToolPanel } from "@/components/tools/ToolPanel";
 import { panelSpec, placeholderSize, ToolPlaceholder } from "@/components/tools/panel-spec";
-import { TOOLS, getTool, metaDescription } from "@/lib/tools";
+import { CATEGORY_HUE, TOOLS, getTool, metaDescription } from "@/lib/tools";
 import { toolJsonLd } from "@/lib/structured-data";
 import { siteUrl } from "@/lib/site";
 import { JsonLd } from "@/components/JsonLd";
@@ -16,7 +16,7 @@ import { Suspense } from "react";
 import { pageMetadata } from "@/lib/page-metadata";
 import { ToolHeader, RelatedTools } from "@/components/tools/ToolHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Starfield } from "@/components/landing/HeroScene";
+import { Morning } from "@/components/scene/Landscape";
 import { SampleFinderAbout } from "@/components/tools/SampleFinderAbout";
 import { PagesAbout } from "@/components/tools/PagesAbout";
 import { ResizeAbout } from "@/components/tools/ResizeAbout";
@@ -69,13 +69,13 @@ export default async function ToolPage({
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNav isAuthed={!!user} />
-      <main id="main" className="relative flex-1 overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-primary/10 to-transparent" />
-        <Starfield className="h-[420px]" />
-        <div className="container relative py-10">
+      {/* The view runs up behind the header, which is clear until the page scrolls. */}
+      <main id="main" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
+        <Morning hue={CATEGORY_HUE[tool.category]} className="h-[520px]" />
+        <div className="container relative pb-10 pt-6">
           <Link
             href="/tools"
-            className="tap group mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+            className="tap group mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" /> All tools
           </Link>

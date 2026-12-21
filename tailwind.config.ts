@@ -63,6 +63,8 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        // Titles and prices.
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
       transitionTimingFunction: {
         out: OUT,
@@ -120,18 +122,6 @@ const config: Config = {
           "0%, 100%": { opacity: "0.15" },
           "50%": { opacity: "1" },
         },
-        "aurora-1": {
-          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
-          "50%": { transform: "translate(80px, 60px) scale(1.15)" },
-        },
-        "aurora-2": {
-          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
-          "50%": { transform: "translate(-70px, 50px) scale(0.9)" },
-        },
-        "aurora-3": {
-          "0%, 100%": { transform: "translate(0, 0) scale(1)" },
-          "50%": { transform: "translate(50px, -60px) scale(1.1)" },
-        },
         "pulse-slow": {
           "0%, 100%": { opacity: "0.6" },
           "50%": { opacity: "1" },
@@ -153,12 +143,6 @@ const config: Config = {
           "50%": { transform: "rotate(4deg)" },
         },
         spin: { to: { transform: "rotate(360deg)" } },
-        "spin-reverse": { to: { transform: "rotate(-360deg)" } },
-        // One sweep across a symmetric gradient, ending where it rests.
-        shimmer: {
-          from: { backgroundPosition: "100% 0" },
-          to: { backgroundPosition: "0% 0" },
-        },
         skeleton: {
           from: { backgroundPosition: "100% 0" },
           to: { backgroundPosition: "-100% 0" },
@@ -180,19 +164,14 @@ const config: Config = {
         pop: `pop 0.45s ${POP} backwards`,
         fade: `fade ${cssMs(DUR.flow)} ${FLOW} backwards`,
         twinkle: "twinkle 3s ease-in-out infinite",
-        "aurora-1": "aurora-1 18s ease-in-out infinite",
-        "aurora-2": "aurora-2 22s ease-in-out infinite",
-        "aurora-3": "aurora-3 26s ease-in-out infinite",
         "pulse-slow": "pulse-slow 5s ease-in-out infinite",
         float: "float 9s ease-in-out infinite",
         bob: "bob 6.5s ease-in-out infinite",
         typing: "typing 0.9s ease-in-out infinite",
         wobble: "wobble 3s ease-in-out infinite",
+        "wobble-slow": "wobble 7s ease-in-out infinite",
         // A working-state glyph: CSS, so it keeps turning while the page is busy.
         glyph: "spin 1.6s linear infinite",
-        "spin-slow": "spin 80s linear infinite",
-        "spin-slow-reverse": "spin-reverse 80s linear infinite",
-        shimmer: `shimmer 1.6s ${OUT} 0.2s backwards`,
         skeleton: "skeleton 1.6s linear infinite",
         progress: `progress 1.1s ${IN_OUT} infinite`,
       },

@@ -537,7 +537,7 @@ export function TranslateTool({ slug, tier }: { slug: string; tier: Tier }) {
                   busy={status === "reading"}
                   disabled={status === "reading"}
                   icon={Languages}
-                  tileClassName="bg-gradient-to-br from-sky-500 to-violet-500 text-white shadow-lg shadow-primary/30"
+                  tileClassName="bg-indigo-900 text-amber-200"
                   onFiles={(files) => void open(files)}
                   data-testid="drop"
                 >

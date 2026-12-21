@@ -43,6 +43,11 @@ License 1.1, from the @fontsource packages at version 5.3.0, served from
 `/vendor/arimo/`, `/vendor/tinos/` and `/vendor/cousine/` with their licence
 (`LICENSE.txt`). Only the letters a document draws are embedded in its PDF.
 
+The site's own text is set in Inter (Copyright 2020 The Inter Project Authors,
+https://github.com/rsms/inter) and its titles in Gabarito (Copyright 2023 The
+Gabarito Project Authors, https://github.com/naipefoundry/gabarito), both
+licensed under the SIL Open Font License 1.1 and served from this site.
+
 ## Colour profile
 
 PDF to PDF/A embeds the sRGB ICC profile `sRGB-v2-magic.icc` from Compact ICC

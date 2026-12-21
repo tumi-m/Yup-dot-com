@@ -23,18 +23,19 @@ export function TopProgress() {
       aria-label="Loading"
       className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-primary/10"
     >
-      <div className="h-full w-2/5 bg-gradient-to-r from-primary via-fuchsia-500 to-amber-400 motion-safe:animate-progress" />
+      <div className="h-full w-2/5 bg-gradient-to-r from-indigo-600 via-coral-400 to-amber-400 motion-safe:animate-progress" />
     </div>
   );
 }
 
 /**
  * The header's shape, without motion or state, for loading and error screens.
- * `bare` drops the action placeholders.
+ * `bare`, for the error page, drops the action placeholders and sits on that
+ * page's night sky.
  */
 export function NavSkeleton({ bare = false }: { bare?: boolean }) {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-transparent bg-background/40">
+    <header className={cn("sticky top-0 z-40 w-full border-b border-transparent", bare && "on-night")}>
       <div className="container flex h-16 items-center justify-between">
         <Link href="/" className="flex h-11 items-center rounded-lg text-lg">
           <WizardWordmark />

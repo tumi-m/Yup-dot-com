@@ -31,7 +31,7 @@ export async function SampleFinderAbout() {
   return (
     <section className="mx-auto mt-16 max-w-2xl space-y-10 text-sm leading-relaxed text-muted-foreground" aria-labelledby="sample-finder-about">
       <div>
-        <h2 id="sample-finder-about" className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 id="sample-finder-about" className="font-display text-3xl font-bold text-foreground">
           Find the samples in any song
         </h2>
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -50,7 +50,7 @@ export async function SampleFinderAbout() {
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Where the data comes from</h2>
+        <h2 className="font-display text-xl font-bold text-foreground">Where the data comes from</h2>
         <p className="mt-2">
           <a href="https://musicbrainz.org" className="font-medium text-primary hover:underline" rel="noopener noreferrer" target="_blank">
             MusicBrainz
@@ -66,7 +66,7 @@ export async function SampleFinderAbout() {
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Questions</h2>
+        <h2 className="font-display text-xl font-bold text-foreground">Questions</h2>
         <dl className="mt-3 space-y-4">
           {FAQ.map((f) => (
             <div key={f.q}>

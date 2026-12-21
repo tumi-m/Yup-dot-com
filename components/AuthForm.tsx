@@ -8,7 +8,7 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WizardWordmark } from "@/components/WizardLogo";
-import { Aurora, Starfield } from "@/components/landing/HeroScene";
+import { Dusk } from "@/components/scene/Landscape";
 import {
   MIN_PASSWORD_LENGTH,
   PASSWORD_HINT,
@@ -138,14 +138,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "reset" }) {
   const field = "h-11";
 
   return (
-    <main id="main" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-primary/10 via-background to-background px-4">
-      <Aurora />
-      <Starfield />
-      <div className="relative w-full max-w-sm rounded-3xl border border-border bg-card/95 p-8 shadow-2xl shadow-primary/10">
+    <main id="main" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-indigo-900 px-4 py-10">
+      <Dusk sun="left-1/2 top-[58%]" ground={false} />
+      <div className="relative w-full max-w-sm rounded-3xl bg-card p-8 shadow-2xl shadow-indigo-900/50">
         <Link href="/" className="mx-auto mb-6 flex h-11 w-fit items-center rounded-lg text-lg">
           <WizardWordmark />
         </Link>
-        <h1 className="text-center text-2xl font-bold">
+        <h1 className="text-center font-display text-3xl font-bold">
           {isSignup ? "Create account" : isReset ? "Reset password" : "Log in"}
         </h1>
         {isReset && (

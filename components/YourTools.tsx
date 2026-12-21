@@ -111,7 +111,7 @@ export function PinToolButton({ slug, className }: { slug: string; className?: s
           "inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-200 hover:duration-100 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0 motion-reduce:active:scale-100",
           pinned
             ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
-            : "glass-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+            : "paper-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
         )}
       >
         <Pin className={cn("h-4 w-4 transition-transform duration-200", pinned && "-rotate-45 fill-current")} />
@@ -134,7 +134,7 @@ function ToolChip({ tool, pinned, index }: { tool: ToolMeta; pinned: boolean; in
     >
       <Link
         href={`/tools/${tool.slug}`}
-        className="glass-card group flex min-h-11 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-medium hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="paper-card group flex min-h-11 items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-sm font-medium hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full", tool.tint)}>
           <tool.icon className="h-4 w-4" />

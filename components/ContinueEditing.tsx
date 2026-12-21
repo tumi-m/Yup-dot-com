@@ -74,7 +74,7 @@ function DocRow({
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0, transition: { ...ENTER_T, delay: staggerDelay(index) } }}
       exit={{ opacity: 0, transition: EXIT_T }}
-      className="glass-card flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl p-2"
+      className="paper-card flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl p-2"
     >
       <Link
         ref={rowRef}

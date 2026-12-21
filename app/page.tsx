@@ -1,7 +1,7 @@
 import type { Metadata, ResolvingMetadata } from "next";
 import { MarketingNav } from "@/components/MarketingNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { ToolGrid } from "@/components/ToolGrid";
+import { ToolShelf } from "@/components/ToolShelf";
 import { Reveal } from "@/components/motion/primitives";
 import { AfterHero, FinalCta, Hero, HeroFlow } from "@/components/landing/Sections";
 import { PickUp } from "@/components/landing/PickUp";
@@ -29,20 +29,20 @@ export default async function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <MarketingNav isAuthed={!!user} />
+      <MarketingNav isAuthed={!!user} night />
       <main id="main" className="flex-1">
         <HeroFlow>
         <Hero isAuthed={!!user} tier={tier} />
 
         <AfterHero>
         <PickUp />
-        <section className="border-t border-border py-16 sm:py-24">
+        <section className="py-14 sm:py-20">
           <div className="container">
-            <Reveal className="mx-auto max-w-xl text-center">
-              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">All tools</h2>
+            <Reveal>
+              <h2 className="font-display text-4xl font-bold sm:text-5xl">All tools</h2>
             </Reveal>
-            <div className="mt-10 sm:mt-14">
-              <ToolGrid />
+            <div className="mt-8 sm:mt-10">
+              <ToolShelf />
             </div>
           </div>
         </section>

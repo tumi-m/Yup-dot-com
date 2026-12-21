@@ -329,7 +329,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
           dragLabel="Release to open"
           busy={parsing}
           icon={Sparkles}
-          tileClassName="bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-lg shadow-primary/30"
+          tileClassName="bg-indigo-900 text-amber-200"
           onFiles={(files) => loadFile(files[0], true)}
         >
           <input ref={inputRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => { loadFile(e.target.files?.[0], true); e.target.value = ""; }} />
@@ -351,7 +351,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
     <motion.div
       initial={ENTER.initial}
       animate={ENTER.animate}
-      className="overflow-hidden rounded-3xl border border-border bg-card shadow-xl shadow-primary/5"
+      className="overflow-hidden rounded-3xl border border-transparent bg-card shadow-xl shadow-graphite-900/10"
     >
       {/* On a phone the count and New PDF go to a second row, so the name and pages keep the width. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-secondary/40 px-5 py-3">

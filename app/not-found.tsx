@@ -10,7 +10,7 @@ export default async function NotFound() {
   const user = await getCurrentUser().catch(() => null);
   return (
     <div className="flex min-h-screen flex-col">
-      <MarketingNav isAuthed={!!user} />
+      <MarketingNav isAuthed={!!user} night />
       <LostPage title="Page not found">
         <Button asChild size="lg">
           <Link href="/">Back home</Link>

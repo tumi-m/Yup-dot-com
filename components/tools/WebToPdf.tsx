@@ -526,7 +526,7 @@ export function WebToPdf({ slug, tier }: { slug: string; tier: Tier }) {
               }}
               className="space-y-4"
             >
-              <div className="rounded-3xl border border-border bg-card p-4 shadow-xl shadow-primary/5 sm:p-5">
+              <div className="rounded-3xl border border-transparent bg-card p-4 shadow-xl shadow-graphite-900/10 sm:p-5">
                 <Tabs.Root
                   value={source}
                   onValueChange={(v) => {

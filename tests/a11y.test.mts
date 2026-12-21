@@ -180,6 +180,19 @@ function check(name: string, ok: boolean, extra?: unknown) {
   check("the cookie banner's room is kept below the page and focus", css.includes("var(--consent-space, 0px)"));
   const editor = readFileSync(new URL("../components/editor/PdfEditor.tsx", import.meta.url), "utf8");
   check("the full-height editor ends above the banner instead of scrolling the page", editor.includes("h-[calc(100dvh-var(--consent-space,0px))]") && !/className="flex h-dvh/.test(editor));
+  // The same after dark (.on-night): the home page's sky, the footer and the recommended plan.
+  const nightCss = css.slice(css.indexOf(".on-night {"));
+  const night = (name: string) => {
+    const m = nightCss.match(new RegExp(`--${name}:\\s*([\\d.]+)\\s+([\\d.]+)%\\s+([\\d.]+)%`));
+    if (!m) throw new Error(`--${name} not found in .on-night`);
+    const [h, sat, l] = [Number(m[1]), Number(m[2]) / 100, Number(m[3]) / 100];
+    const a = sat * Math.min(l, 1 - l);
+    const f = (n: number) => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return [f(0), f(8), f(4)];
+  };
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  check("night text has 4.5:1 on the sky, its cards and the sky's brightest blue", ["foreground", "muted-foreground"].every((t) => [night("background"), night("card"), hex("#4358DC")].every((bg) => ratio(night(t), bg) >= 4.5)), ratio(night("muted-foreground"), hex("#4358DC")));
+  check("the night button's text has 4.5:1 on its fill, and its ring 3:1 on the sky", ratio(night("primary-foreground"), night("primary")) >= 4.5 && ratio(night("ring"), hex("#4358DC")) >= 3);
   const button = readFileSync(new URL("../components/ui/button.tsx", import.meta.url), "utf8");
   check("filled buttons keep an edge in high contrast, and only there", ["bg-primary", "bg-secondary", "bg-destructive"].every((bg) => new RegExp(`forced-colors:border ${bg}`).test(button)) && !button.includes("border-transparent"));
 }

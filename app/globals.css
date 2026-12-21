@@ -3,8 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  /* Set from the palette in lib/palette.ts. */
-  :root {
+  /* Set from the palette in lib/palette.ts. .on-day brings them back on a
+     light panel inside .on-night. */
+  :root,
+  .on-day {
     --background: 43 23% 94%; /* paper-50 */
     --foreground: 40 5% 12%; /* graphite-900 */
     --card: 0 0% 100%;
@@ -27,12 +29,47 @@
     --radius: 0.75rem;
   }
 
+  /*
+   * The same tokens after dark: anything inside .on-night (the home page's
+   * sky, the footer, the recommended plan) reads light on indigo-900, and
+   * the one filled action is the amber of the star on the hat.
+   */
+  .on-night {
+    --background: 235 71% 22%; /* indigo-900 */
+    --foreground: 0 0% 100%;
+    --card: 235 61% 26%; /* between indigo-800 and 900 */
+    --card-foreground: 0 0% 100%;
+    --primary: 36 95% 78%; /* amber-200 */
+    --primary-foreground: 235 71% 22%; /* indigo-900 */
+    --secondary: 234 50% 34%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 234 50% 34%;
+    --muted-foreground: 224 93% 95%; /* indigo-100: 4.5:1 on the sky's brightest blue */
+    --accent: 232 48% 38%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 4 100% 82%;
+    --destructive-foreground: 0 0% 12%;
+    --border: 232 48% 42%;
+    --input: 227 60% 70%;
+    --ring: 36 95% 78%; /* amber-200 */
+  }
+  .on-day,
+  .on-night {
+    color: hsl(var(--foreground));
+  }
+
   * {
     @apply border-border;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
+  }
+
+  /* Titles speak in the display face; everything else stays in Inter. */
+  .font-display {
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
   }
 
   /* The skip link focuses <main>; it needs no ring of its own. */
@@ -125,7 +162,7 @@
   width: 250%;
   aspect-ratio: 1;
   translate: -50% -50%;
-  background: conic-gradient(hsl(var(--primary)), #EC7E65, #E0A23A, hsl(var(--primary)));
+  background: conic-gradient(#FCD090, #EC7E65, #7E9AFF, #FCD090);
 }
 @media (prefers-reduced-motion: no-preference) {
   .pricing-ring::before {
@@ -170,6 +207,10 @@
 [data-paused="true"] *::before,
 [data-paused="true"] *::after {
   animation-play-state: paused !important;
+}
+/* These follow the scroll position, not the clock: there is nothing to pause. */
+[data-paused="true"] :is(.sun-set, .hill-sink) {
+  animation-play-state: running !important;
 }
 
 /*
@@ -395,133 +436,171 @@
 }
 
 /*
- * Liquid glass. Surfaces are translucent, with a bright top edge and a soft
- * coloured shadow, over colour that drifts slowly behind the page
- * (components/motion/LiquidBackdrop.tsx). Only the bars blur what is behind
- * them; cards are tinted without a blur, so long lists scroll cheaply.
+ * Paper and glass. Content sits on paper: opaque sheets with a fine edge and
+ * a short, warm shadow. Glass is kept for what floats over a view: the header
+ * once the page scrolls, controls over the home page's sky, and the lens.
  */
 @layer components {
   .glass-bar {
     border-color: hsl(0 0% 100% / 0.6);
-    background: linear-gradient(180deg, hsl(var(--background) / 0.78), hsl(var(--background) / 0.58));
+    background: linear-gradient(180deg, hsl(var(--background) / 0.94), hsl(var(--background) / 0.84));
     -webkit-backdrop-filter: blur(22px) saturate(180%);
     backdrop-filter: blur(22px) saturate(180%);
-    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 30px -18px hsl(var(--primary) / 0.35);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 30px -18px rgb(16 23 95 / 0.35);
   }
-  /* A glass bar with only the drifting colour behind it (the footer): there
-     is nothing sharp to blur, and blurring it again costs every frame. */
-  .glass-still {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  .glass-bar-night {
+    border-color: hsl(0 0% 100% / 0.12);
+    background: rgb(16 23 95 / 0.72);
+    box-shadow: 0 8px 30px -18px rgb(16 23 95 / 0.8);
   }
-  .glass-card {
-    border: 1px solid hsl(0 0% 100% / 0.85);
-    background: linear-gradient(140deg, hsl(0 0% 100% / 0.86), hsl(0 0% 100% / 0.6));
-    box-shadow: inset 0 1px 0 hsl(0 0% 100%), 0 1px 2px rgb(31 30 28 / 0.05), 0 14px 34px -22px hsl(var(--primary) / 0.4);
-    transition: transform 0.5s var(--ease-flow), border-color 0.5s var(--ease-flow), box-shadow 0.5s var(--ease-flow);
+  /* Smoked glass over the dusk sky, dark enough for white text on any ring,
+     with a bright rim lit from above. */
+  .glass-night {
+    border: 1px solid hsl(0 0% 100% / 0.22);
+    border-top-color: hsl(0 0% 100% / 0.42);
+    background: rgb(16 23 95 / 0.66);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    box-shadow: 0 14px 34px -18px rgb(16 23 95 / 0.7);
   }
-  /* A filled button: lit from above, and a sheen glides across it on hover. */
+  .paper-card {
+    border: 1px solid hsl(var(--border) / 0.8);
+    background: hsl(var(--card));
+    box-shadow: 0 1px 1px rgb(36 34 28 / 0.04), 0 10px 22px -18px rgb(36 34 28 / 0.35);
+    transition: transform 0.45s var(--ease-flow), border-color 0.45s var(--ease-flow), box-shadow 0.45s var(--ease-flow);
+  }
+  .paper-card:is(a, button):hover,
+  a:hover > .paper-card,
+  a:focus-visible > .paper-card {
+    box-shadow: 0 1px 1px rgb(36 34 28 / 0.04), 0 20px 30px -20px rgb(36 34 28 / 0.42);
+  }
+  /* The corner of a sheet turning over to show its colour (currentColor). */
+  .dog-ear {
+    position: absolute;
+    right: -1px;
+    top: -1px;
+    width: 30px;
+    height: 30px;
+    transform: scale(0);
+    transform-origin: 100% 0;
+    transition: transform 0.45s var(--ease-flow);
+    background: linear-gradient(225deg, hsl(var(--background)) 49%, currentColor 50%);
+    border-bottom-left-radius: 9px;
+    box-shadow: -3px 4px 7px -3px rgb(36 34 28 / 0.35);
+  }
+  :is(a, button):is(:hover, :focus-visible) .dog-ear {
+    transform: none;
+  }
+  /* A filled button: one flat colour with a lit top edge; a sheen glides
+     across it on hover. */
   .btn-liquid {
-    background-image: linear-gradient(105deg, transparent 38%, hsl(0 0% 100% / 0.32) 50%, transparent 62%),
-      linear-gradient(180deg, hsl(0 0% 100% / 0.24), hsl(0 0% 100% / 0) 60%);
-    background-size: 260% 100%, 100% 100%;
-    background-position: 130% 0, 0 0;
+    background-image: linear-gradient(105deg, transparent 38%, hsl(0 0% 100% / 0.34) 50%, transparent 62%);
+    background-size: 260% 100%;
+    background-position: 130% 0;
     background-repeat: no-repeat;
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.28);
   }
-  .liquid-blob {
+
+  /*
+   * The wizard's sky (components/scene/Landscape.tsx): flat sheets of paper
+   * cut into rough circles, one on another, round a low sun. The inner ones
+   * turn very slowly, so the rings seem to flow; the shadows give them depth.
+   */
+  .sky-ring {
     position: absolute;
-    border-radius: 9999px;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    aspect-ratio: 1;
+    box-shadow: 0 0 44px rgb(16 23 95 / 0.34);
   }
-  .liquid-blob-1 {
-    left: -18vmax;
-    top: -14vmax;
-    width: 62vmax;
-    height: 62vmax;
-    background: radial-gradient(closest-side, rgb(126 154 255 / 0.3), transparent);
-  }
-  .liquid-blob-2 {
-    right: -22vmax;
-    top: 12vmax;
-    width: 58vmax;
-    height: 58vmax;
-    background: radial-gradient(closest-side, rgb(236 126 101 / 0.2), transparent);
-  }
-  .liquid-blob-3 {
-    left: 8vmax;
-    bottom: -26vmax;
-    width: 64vmax;
-    height: 64vmax;
-    background: radial-gradient(closest-side, rgb(252 208 144 / 0.34), transparent);
-  }
-  .liquid-blob-4 {
-    right: 4vmax;
-    bottom: -18vmax;
-    width: 46vmax;
-    height: 46vmax;
-    background: radial-gradient(closest-side, rgb(142 196 241 / 0.26), transparent);
-  }
-  .liquid-orb {
+  .hill {
     position: absolute;
-    border-radius: 9999px;
-    border: 1px solid hsl(0 0% 100% / 0.75);
-    background: radial-gradient(circle at 30% 25%, hsl(0 0% 100% / 0.85), hsl(0 0% 100% / 0.12) 45%, hsl(var(--primary) / 0.1) 100%);
-    box-shadow: inset 0 -6px 14px hsl(var(--primary) / 0.12), 0 12px 30px -14px hsl(var(--primary) / 0.45);
+    left: 50%;
+    bottom: 0;
+    width: max(100%, 960px);
+    translate: -50% 0;
+    filter: drop-shadow(0 -5px 9px rgb(16 23 95 / 0.24));
+  }
+  .hill-soft {
+    filter: drop-shadow(0 -2px 6px rgb(36 34 28 / 0.09));
   }
 }
-@keyframes liquid-1 {
-  50% { transform: translate(14vmax, 10vmax) scale(1.18); }
+@keyframes ring-turn {
+  to { transform: rotate(360deg); }
 }
-@keyframes liquid-2 {
-  50% { transform: translate(-16vmax, 8vmax) scale(0.88); }
+@keyframes sky-open {
+  from { transform: scale(0.82); }
 }
-@keyframes liquid-3 {
-  50% { transform: translate(12vmax, -12vmax) scale(1.12); }
-}
-@keyframes liquid-4 {
-  50% { transform: translate(-10vmax, -14vmax) scale(1.2); }
-}
-@keyframes liquid-orb {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(14px, -26px) scale(1.06); }
-  66% { transform: translate(-12px, -10px) scale(0.96); }
+@keyframes cloud-drift {
+  from { transform: translateX(-6vw); }
+  to { transform: translateX(6vw); }
 }
 @keyframes btn-sheen {
-  to { background-position: -40% 0, 0 0; }
+  to { background-position: -40% 0; }
+}
+/* The signature writing itself, inside the lens (components/landing/SpellLens.tsx). */
+@keyframes ink {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.ink-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .liquid-blob-1 { animation: liquid-1 34s ease-in-out infinite; }
-  .liquid-blob-2 { animation: liquid-2 41s ease-in-out infinite; }
-  .liquid-blob-3 { animation: liquid-3 38s ease-in-out infinite; }
-  .liquid-blob-4 { animation: liquid-4 46s ease-in-out infinite; }
-  .liquid-orb { animation: liquid-orb 16s ease-in-out infinite; }
+  .sky-ring-turn { animation: ring-turn var(--turn) linear infinite; }
+  .sky-ring-back { animation-direction: reverse; }
+  .sky-open { animation: sky-open 1.8s var(--ease-flow) backwards; }
+  .cloud-drift { animation: cloud-drift var(--drift, 60s) ease-in-out infinite alternate; }
   .btn-liquid:hover { animation: btn-sheen 1.1s var(--ease-flow); }
+  .ink-path { animation: ink 1.5s var(--ease-in-out) 0.5s backwards; }
 }
 /* Solid surfaces where transparency is turned down, unsupported or printed. */
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), print {
-  .liquid-backdrop,
-  .liquid-orb {
-    display: none;
-  }
-  .glass-bar {
+  .glass-bar,
+  .glass-bar-night {
     background: hsl(var(--background));
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .glass-card {
-    background: hsl(var(--card));
-    border-color: hsl(var(--border));
+  .glass-night {
+    background: hsl(var(--accent));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .btn-liquid {
     background-image: none;
+  }
+}
+/* On paper there is no night: scenery goes and its text prints dark. */
+@media print {
+  .scenery {
+    display: none !important;
+  }
+  .on-night {
+    --background: 0 0% 100%;
+    --foreground: 40 5% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 40 5% 12%;
+    --muted-foreground: 216 6% 33%;
+    --border: 42 15% 83%;
+    background: none !important;
+  }
+}
+/* High contrast draws its own colours: scenery would only sit under the text. */
+@media (forced-colors: active) {
+  .scenery {
+    display: none !important;
   }
 }
 
 /*
  * Scrolling. Jumps within a page glide. Where animations can follow the
  * scroll position (animation-timeline), a thread of colour along the top
- * fills as the page is read, the colour behind the page slides at a slower
- * rate than the content, the bubbles drift against the scroll, and the
- * header's glass deepens. Elsewhere none of this shows.
+ * fills as the page is read, and on the home page the sun sets behind the
+ * hills, the near ones moving more than the far ones. Elsewhere the scene
+ * simply scrolls.
  */
 .scroll-thread {
   display: none;
@@ -536,13 +615,11 @@
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-@keyframes backdrop-parallax {
-  from { transform: translateY(12vh); }
-  to { transform: translateY(-12vh); }
+@keyframes sun-set {
+  to { transform: translateY(170px); }
 }
-@keyframes orbs-parallax {
-  from { transform: translateY(90px); }
-  to { transform: translateY(-90px); }
+@keyframes hill-sink {
+  to { transform: translateY(var(--sink, 40px)); }
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -554,13 +631,15 @@
       animation: scroll-thread linear both;
       animation-timeline: scroll(root);
     }
-    .liquid-backdrop {
-      animation: backdrop-parallax linear both;
+    .sun-set {
+      animation: sun-set linear both;
       animation-timeline: scroll(root);
+      animation-range: 0 900px;
     }
-    .liquid-orbs {
-      animation: orbs-parallax linear both;
-      animation-timeline: view();
+    .hill-sink {
+      animation: hill-sink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 900px;
     }
   }
 }

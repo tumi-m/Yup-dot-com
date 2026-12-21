@@ -34,7 +34,7 @@ const QUICK = ["merge-pdf", "compress-pdf", "pdf-to-word", "ocr-pdf", "protect-p
 /** A tinted page with its page count, in place of a real preview. */
 function PageThumb({ pages }: { pages: number }) {
   return (
-    <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-50 via-fuchsia-50 to-amber-50">
+    <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-xl bg-indigo-100">
       {pages > 1 && <div aria-hidden className="absolute h-20 w-16 translate-x-1.5 translate-y-1 rotate-6 rounded-md bg-white/70 shadow-sm" />}
       <div aria-hidden className="relative h-20 w-16 rounded-md bg-white p-2 shadow-md shadow-primary/10 transition-transform duration-200 ease-out group-hover:-rotate-3 group-hover:duration-150 motion-reduce:transform-none">
         <div className="h-1 w-3/4 rounded bg-primary/40" />
@@ -203,7 +203,7 @@ export function DashboardClient({
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Your documents</h1>
+          <h1 className="font-display text-4xl font-bold">Your documents</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {/* Not "0 documents" when they couldn't be read. */}
             {loadFailed && docs.length === 0 ? (

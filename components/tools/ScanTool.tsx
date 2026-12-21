@@ -984,7 +984,7 @@ function StartPanel({
 
   if (phone) {
     return (
-      <div className="rounded-3xl border-2 border-dashed border-border bg-card p-8 text-center" data-testid="scan-start">
+      <div className="rounded-3xl bg-card p-8 text-center shadow-xl shadow-graphite-900/10" data-testid="scan-start">
         <ScanDemo className="mb-3" />
         <p className="mb-4 text-sm text-muted-foreground">Lay the page flat in good light, then take a photo of it.</p>
         {buttons}
@@ -994,7 +994,7 @@ function StartPanel({
   }
   return (
     <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" data-testid="scan-start">
-      <div className="flex flex-col items-center rounded-3xl border border-border bg-card p-6 text-center">
+      <div className="flex flex-col items-center rounded-3xl bg-card p-6 text-center shadow-xl shadow-graphite-900/10">
         <p className="text-sm font-semibold">Works best on a phone</p>
         <p className="mt-1 text-xs text-muted-foreground">Point your phone&apos;s camera at this code to open this page there.</p>
         {here && <QrCode text={here} label="QR code that opens Scan to PDF on your phone" className="mt-4 h-40 w-40 rounded-lg ring-1 ring-border" />}

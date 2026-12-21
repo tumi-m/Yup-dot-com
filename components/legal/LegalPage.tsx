@@ -1,6 +1,6 @@
 import { MarketingNav } from "@/components/MarketingNav";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Starfield } from "@/components/landing/HeroScene";
+import { Morning } from "@/components/scene/Landscape";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { BUSINESS, LEGAL_UPDATED, telHref, type BusinessDetail } from "@/lib/business";
 import { formatBillingDate } from "@/lib/plans";
@@ -28,11 +28,10 @@ export async function LegalPage({
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNav isAuthed={!!user} />
-      <main id="main" className="relative flex-1 overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-gradient-to-b from-primary/10 to-transparent" />
-        <Starfield className="h-[320px]" />
-        <div className="container relative max-w-3xl py-14 sm:py-20">
-          <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">{title}</h1>
+      <main id="main" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
+        <Morning hue="stone" low className="h-[440px]" />
+        <div className="container relative max-w-3xl pb-14 pt-12 sm:pb-20 sm:pt-14">
+          <h1 className="font-display text-5xl font-bold leading-[1.02] sm:text-6xl">{title}</h1>
           {updated && (
             <p className="mt-3 text-sm text-muted-foreground">
               Last updated <time dateTime={LEGAL_UPDATED}>{formatBillingDate(`${LEGAL_UPDATED}T12:00:00Z`)}</time>
@@ -41,7 +40,7 @@ export async function LegalPage({
           {lead && <div className="mt-6 text-lg leading-8">{lead}</div>}
 
           {toc && toc.length > 0 && (
-            <nav aria-label="On this page" className="mt-8 rounded-2xl border border-border bg-card/80 p-4 sm:p-5">
+            <nav aria-label="On this page" className="paper-card mt-8 rounded-2xl p-4 sm:p-5">
               <p className="px-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">On this page</p>
               <ol className="mt-2 grid gap-x-4 text-sm sm:grid-cols-2">
                 {toc.map(([id, heading]) => (

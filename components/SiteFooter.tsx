@@ -6,6 +6,8 @@ import { CookieSettingsButton } from "@/components/analytics/CookieSettingsButto
 import { BUSINESS } from "@/lib/business";
 import { GA_ID } from "@/lib/analytics";
 import { LoginLink } from "@/components/LoginLink";
+import { Crest } from "@/components/scene/Landscape";
+import { PALETTE } from "@/lib/palette";
 
 const LINK = "rounded transition-colors hover:text-foreground";
 
@@ -26,8 +28,10 @@ const BOTTOM_LINKS = [
  */
 export function SiteFooter() {
   return (
-    <footer className="glass-bar glass-still relative border-t">
-      <div className="container py-10 md:py-14">
+    // mt: room for the hill it stands on, which rises above its own top edge.
+    <footer className="on-night relative mt-28 bg-indigo-900">
+      <Crest fill={PALETTE.indigo[900]} />
+      <div className="container pb-10 pt-4 md:pb-14 md:pt-6">
         <div className="grid gap-8 md:grid-cols-4 xl:grid-cols-[1.2fr_repeat(7,1fr)]">
           <div>
             <Link href="/" className="inline-flex h-11 items-center rounded-lg text-lg">
@@ -37,7 +41,7 @@ export function SiteFooter() {
 
           {/* "tools" in each name, so "Security" here isn't the Security page below. */}
           <nav aria-label="Tool categories" className="md:hidden">
-            <p className="mb-1 text-sm font-semibold text-foreground">Tools</p>
+            <p className="mb-1 font-display text-base font-bold text-foreground">Tools</p>
             <ul className="grid grid-cols-2 gap-x-4 text-sm text-muted-foreground">
               {TOOL_GROUPS.map((g) => (
                 <li key={g}>
@@ -51,7 +55,7 @@ export function SiteFooter() {
 
           {TOOL_GROUPS.map((g) => (
             <div key={g} className="hidden md:block">
-              <p className="mb-3 text-sm font-semibold">{CATEGORY_LABELS[g]}</p>
+              <p className="mb-3 font-display text-base font-bold">{CATEGORY_LABELS[g]}</p>
               <ul className="space-y-1 text-sm text-muted-foreground">
                 {TOOLS.filter((t) => groupOf(t.category) === g).map((t) => (
                   <li key={t.slug}>

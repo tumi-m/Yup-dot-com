@@ -26,7 +26,7 @@ export function WizardHat({ className }: { className?: string }) {
       {/* star on the hat */}
       <path
         d="M12 7.4l.7 1.6 1.7.2-1.3 1.2.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.2 1.7-.2.7-1.6Z"
-        fill="#FCD090"
+        className="fill-[#FCD090] [.on-night_&]:fill-[#E0A23A]"
       />
     </svg>
   );
@@ -40,7 +40,7 @@ export function WizardWordmark({
   iconClassName?: string;
 }) {
   return (
-    <span className={cn("flex items-center gap-2 font-bold", className)}>
+    <span className={cn("flex items-center gap-2 font-display text-[1.15em] font-bold tracking-[-0.01em]", className)}>
       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <WizardHat className={cn("h-4 w-4", iconClassName)} />
       </span>

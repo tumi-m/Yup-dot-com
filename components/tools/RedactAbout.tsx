@@ -60,7 +60,7 @@ export async function RedactAbout() {
   return (
     <section className="mx-auto mt-16 max-w-2xl space-y-10 text-sm leading-relaxed text-muted-foreground" aria-labelledby="redact-about">
       <div>
-        <h2 id="redact-about" className="text-2xl font-bold tracking-tight text-foreground">
+        <h2 id="redact-about" className="font-display text-3xl font-bold text-foreground">
           Redact a PDF for good
         </h2>
         <ol className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -75,7 +75,7 @@ export async function RedactAbout() {
       </div>
 
       <div>
-        <h2 className="text-lg font-semibold text-foreground">Questions</h2>
+        <h2 className="font-display text-xl font-bold text-foreground">Questions</h2>
         <dl className="mt-3 space-y-4">
           {all.map((f) => (
             <div key={f.q}>
