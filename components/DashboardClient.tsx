@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Crown, Loader2, Pencil, Trash2, Upload } from "lucide-react";
+import { Crown, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { pageCountToStore } from "@/lib/pdf/operations";
 import { formatBytes, formatDate, uuid } from "@/lib/utils";
@@ -28,28 +28,47 @@ import { focusAfterRemove } from "@/components/list-focus";
 import type { DocumentRecord, PlanId } from "@/lib/types";
 import { YourTools } from "@/components/YourTools";
 import { ContinueEditing } from "@/components/ContinueEditing";
+import { Morning } from "@/components/scene/Landscape";
 
 const QUICK = ["merge-pdf", "compress-pdf", "pdf-to-word", "ocr-pdf", "protect-pdf", "chat-with-pdf", "split-pdf", "pdf-to-excel"];
 
-/** A tinted page with its page count, in place of a real preview. */
-function PageThumb({ pages }: { pages: number }) {
+/** Where the writing on a drawn page stops: long and short lines, the same on server and client. */
+const LINES = ["w-full", "w-11/12", "w-full", "w-3/5", "w-full", "w-10/12"];
+
+/**
+ * The document as a sheet of paper on its mat, its name typed at the top.
+ * One sheet for one page, a second behind it for a few, a third for many.
+ * On phones it stands small beside the name, so the list stays short.
+ */
+function Sheet({ name, pages }: { name: string; pages: number }) {
+  const paper = "absolute inset-x-0 top-0 h-52 rounded-t-md bg-white shadow-md shadow-indigo-900/15 transition-transform duration-slow ease-out motion-reduce:transform-none";
   return (
-    <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-xl bg-indigo-100">
-      {pages > 1 && <div aria-hidden className="absolute h-20 w-16 translate-x-1.5 translate-y-1 rotate-6 rounded-md bg-white/70 shadow-sm" />}
-      <div aria-hidden className="relative h-20 w-16 rounded-md bg-white p-2 shadow-md shadow-primary/10 transition-transform duration-200 ease-out group-hover:-rotate-3 group-hover:duration-150 motion-reduce:transform-none">
-        <div className="h-1 w-3/4 rounded bg-primary/40" />
-        <div className="mt-1.5 space-y-1">
-          <div className="h-0.5 w-full rounded bg-secondary-foreground/15" />
-          <div className="h-0.5 w-full rounded bg-secondary-foreground/15" />
-          <div className="h-0.5 w-4/5 rounded bg-secondary-foreground/15" />
-          <div className="h-0.5 w-full rounded bg-secondary-foreground/15" />
-          <div className="h-0.5 w-3/5 rounded bg-secondary-foreground/15" />
+    <div aria-hidden className="relative w-24 shrink-0 overflow-hidden rounded-l-2xl bg-indigo-200 transition-colors duration-200 group-hover:bg-indigo-300 sm:h-40 sm:w-auto sm:rounded-l-none sm:rounded-t-2xl">
+      <div className="absolute inset-x-0 top-5 mx-auto w-14 sm:top-7 sm:w-36">
+        {pages > 9 && <div className={cn(paper, "rotate-[7deg] bg-stone-100 group-hover:rotate-[10deg]")} />}
+        {pages > 1 && <div className={cn(paper, "-rotate-[4deg] bg-stone-50 group-hover:-rotate-[6deg]")} />}
+        <div className={cn(paper, "p-2 group-hover:-translate-y-2 sm:p-3.5")}>
+          <p className="hidden break-words font-display sm:line-clamp-2 text-[0.8125rem] font-bold leading-[1.15] text-graphite-900">{name}</p>
+          <div className="space-y-1 sm:mt-2.5 sm:space-y-1.5">
+            {LINES.map((w, i) => (
+              <span key={i} className={cn("block h-[3px] rounded-full bg-graphite-200", w)} />
+            ))}
+          </div>
         </div>
       </div>
-      <span className="absolute bottom-2 right-2 rounded-full bg-background/90 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
-        {pages}
-      </span>
     </div>
+  );
+}
+
+/** How full a limited library is: one small sheet per document it can keep. */
+function Room({ used, max }: { used: number; max: number }) {
+  if (max < 1 || max > 12) return null;
+  return (
+    <span aria-hidden className="flex gap-1">
+      {Array.from({ length: max }, (_, i) => (
+        <span key={i} className={cn("h-4 w-3 rounded-[3px] border", i < used ? "border-primary bg-primary" : "border-dashed border-foreground/40")} />
+      ))}
+    </span>
   );
 }
 
@@ -179,7 +198,7 @@ export function DashboardClient({
   return (
     <main id="main"
       ref={mainRef}
-      className="container py-10"
+      className="relative -mt-[65px] pb-20 pt-[65px]"
       // Drop a PDF anywhere on the page.
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
@@ -201,10 +220,13 @@ export function DashboardClient({
         handleFiles(e.dataTransfer.files);
       }}
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <Morning hue="indigo" low className="h-[340px]" />
+      <div className="container relative">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5 pt-8 sm:pt-12">
         <div>
-          <h1 className="font-display text-4xl font-bold">Your documents</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="font-display text-5xl font-bold leading-[1.02]">Your documents</h1>
+          <div className="mt-3 flex items-center gap-3">
+          <p className="text-sm font-medium text-muted-foreground">
             {/* Not "0 documents" when they couldn't be read. */}
             {loadFailed && docs.length === 0 ? (
               "Not loaded"
@@ -215,10 +237,12 @@ export function DashboardClient({
               </>
             )}
           </p>
+          {!(loadFailed && docs.length === 0) && <Room used={docs.length} max={maxDocuments} />}
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {atLimit && (
-            <Button asChild variant="outline" className="h-11">
+            <Button asChild variant="outline" className="h-12 rounded-full px-5">
               <Link href="/settings/billing">
                 <Crown /> Upgrade
               </Link>
@@ -234,7 +258,7 @@ export function DashboardClient({
             onChange={(e) => handleFiles(e.target.files)}
           />
           {docs.length > 0 && (
-            <Button className="h-11" onClick={() => fileInput.current?.click()} disabled={uploading || atLimit}>
+            <Button size="lg" className="h-12 rounded-full px-6 font-semibold" onClick={() => fileInput.current?.click()} disabled={uploading || atLimit}>
               {uploading ? <Loader2 className="motion-safe:animate-spin" /> : <Upload />}
               Upload PDF
             </Button>
@@ -248,7 +272,7 @@ export function DashboardClient({
 
       {docs.length === 0 ? (
         <Dropzone
-          className="mt-10 py-20"
+          className="mt-9 py-20"
           label="Drop a PDF"
           button="Upload PDF"
           accept="application/pdf"
@@ -260,7 +284,7 @@ export function DashboardClient({
       ) : (
         <div
           className={cn(
-            "relative mt-8 grid gap-4 rounded-3xl transition-shadow sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+            "relative mt-9 grid gap-5 rounded-3xl transition-shadow sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
             dragging && "ring-2 ring-primary ring-offset-8 ring-offset-background"
           )}
         >
@@ -268,36 +292,54 @@ export function DashboardClient({
           {docs.map((doc, i) => (
             <div
               key={doc.id}
-              className="group flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:duration-150 motion-safe:animate-rise motion-reduce:transform-none"
+              // The whole sheet opens the document (Edit's link covers the card); Delete sits above it.
+              className="paper-card group relative flex min-w-0 rounded-2xl sm:flex-col hover:-translate-y-0.5 motion-safe:animate-rise motion-reduce:transform-none"
               style={{ animationDelay: `${staggerDelay(i)}s` }}
             >
-              <PageThumb pages={doc.page_count} />
-              <h3 className="mt-4 truncate font-semibold" title={doc.name}>
-                {doc.name}
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                {doc.page_count} {doc.page_count === 1 ? "page" : "pages"} · {formatBytes(doc.size_bytes)}
-              </p>
-              <p className="text-xs text-muted-foreground">Updated {formatDate(doc.updated_at)}</p>
-              <div className="mt-4 flex gap-2">
-                <Button asChild className="h-11 flex-1">
-                  <Link href={`/editor/${doc.id}`}>
+              <Sheet name={doc.name} pages={doc.page_count} />
+              <div className="flex min-w-0 flex-1 flex-col p-4 pt-3.5">
+                <h3 className="truncate font-semibold" title={doc.name}>
+                  {doc.name}
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {doc.page_count} {doc.page_count === 1 ? "page" : "pages"} · {formatBytes(doc.size_bytes)}
+                </p>
+                <p className="text-xs text-muted-foreground">Updated {formatDate(doc.updated_at)}</p>
+                <div className="-mb-1.5 -ml-3 -mr-1.5 mt-1.5 flex items-center justify-between">
+                  <Link
+                    href={`/editor/${doc.id}`}
+                    className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2 [&_svg]:size-4"
+                  >
                     {/* Named by its document, like Delete, so a list of links reads Edit report.pdf, not Edit, Edit. */}
                     <Pencil /> Edit<span className="sr-only"> {doc.name}</span>
                   </Link>
-                </Button>
-                <Button
-                  variant="outline"
-                  className="h-11 w-11 p-0"
-                  data-delete={doc.id}
-                  onClick={() => setPendingDelete(doc)}
-                  aria-label={`Delete ${doc.name}`}
-                >
-                  <Trash2 />
-                </Button>
+                  <Button
+                    variant="ghost"
+                    className="relative h-11 w-11 p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                    data-delete={doc.id}
+                    onClick={() => setPendingDelete(doc)}
+                    aria-label={`Delete ${doc.name}`}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
+          {!atLimit && (
+            // An empty place on the shelf. The button above does the same, so keyboards and screen readers skip this one.
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              disabled={uploading}
+              onClick={() => fileInput.current?.click()}
+              className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-foreground/20 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:border-primary/60 hover:bg-indigo-50 hover:text-primary hover:duration-100 disabled:pointer-events-none max-sm:hidden"
+            >
+              {uploading ? <Loader2 className="h-6 w-6 motion-safe:animate-spin" /> : <Plus className="h-6 w-6" />}
+              Drop a PDF here
+            </button>
+          )}
         </div>
       )}
 
@@ -341,7 +383,7 @@ export function DashboardClient({
       <YourTools className="mt-14" />
 
       <section className="mt-14">
-        <h2 className="mb-4 text-lg font-semibold">Tools</h2>
+        <h2 className="mb-4 font-display text-2xl font-bold">Tools</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {QUICK.map((slug) => {
             const tool = getTool(slug);
@@ -350,7 +392,7 @@ export function DashboardClient({
               <Reveal key={slug}>
                 <Link
                   href={`/tools/${slug}`}
-                  className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card p-3 transition-[transform,box-shadow,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md hover:duration-150 motion-reduce:transform-none"
+                  className="paper-card flex min-h-14 items-center gap-3 rounded-xl p-3 hover:-translate-y-0.5 motion-reduce:transform-none"
                 >
                   <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg", tool.tint)}>
                     <tool.icon className="h-4 w-4" />
@@ -362,6 +404,7 @@ export function DashboardClient({
           })}
         </div>
       </section>
+      </div>
     </main>
   );
 }

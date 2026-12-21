@@ -179,7 +179,7 @@ export function ThumbnailSidebar({
       aria-label="Pages"
       className="absolute inset-y-0 left-0 z-20 w-56 overflow-y-auto border-r border-border bg-background p-2 shadow-2xl md:static md:z-auto md:w-44 md:shrink-0 md:shadow-none"
     >
-      <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">
+      <p className="px-1.5 pb-2 pt-1 font-display text-base font-bold">
         {numPages} {numPages === 1 ? "page" : "pages"}
       </p>
       {/* A page action disables the whole list while it runs, without drawing every row again. */}
@@ -228,8 +228,8 @@ const PageRow = memo(function PageRow({
       onDragLeave={() => actions.dragLeave(i)}
       onDrop={(e) => actions.drop(e, i)}
       className={cn(
-        "group rounded-lg border p-1.5 transition-colors",
-        current ? "border-primary bg-accent" : "border-transparent hover:border-border",
+        "group rounded-xl border p-2 transition-colors",
+        current ? "border-transparent bg-indigo-200" : "border-transparent hover:bg-foreground/5",
         dragOver && "border-primary border-dashed"
       )}
     >
@@ -250,7 +250,7 @@ const PageRow = memo(function PageRow({
       <div className="mt-1 flex flex-wrap items-center justify-between gap-y-1 px-0.5">
         <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground">
           <GripVertical className="h-3 w-3 cursor-grab hover-none:hidden" />
-          {i + 1}
+          <span className={cn("min-w-5 rounded-full px-1.5 text-center font-semibold leading-5 tabular-nums", current && "bg-primary text-primary-foreground")}>{i + 1}</span>
         </span>
         {/* Touch has no drag and drop: move buttons instead. */}
         <span className="hidden gap-0.5 hover-none:flex">
@@ -370,7 +370,7 @@ function Thumbnail({ pageIndex }: { pageIndex: number }) {
             ref={ref}
             width={0}
             height={0}
-            className="block !h-full !w-full rounded border border-border bg-white shadow-sm"
+            className="block !h-full !w-full rounded-[3px] bg-white shadow-md shadow-graphite-900/15 ring-1 ring-graphite-900/5"
           />
         </div>
       )}

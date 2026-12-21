@@ -117,6 +117,30 @@ const NEEDS_COLOR: ToolId[] = [
 ];
 const NEEDS_STROKE: ToolId[] = ["draw", "rect", "ellipse", "line", "arrow"];
 
+/** The tools' single keys, beside the page while nothing is selected. */
+export function ShortcutList({ tool }: { tool: ToolId }) {
+  return (
+    <section aria-labelledby="editor-shortcuts" className="mt-6 border-t border-border pt-5">
+      <h2 id="editor-shortcuts" className="font-display text-base font-bold">
+        Shortcuts
+      </h2>
+      <ul className="mt-2.5 space-y-0.5 text-sm">
+        {GROUPS.flatMap((g) => g.tools)
+          .filter((t) => t.key)
+          .map((t) => (
+            <li key={t.id} className={cn("-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1", tool === t.id && "bg-indigo-100 font-medium text-indigo-800")}>
+              <t.icon aria-hidden className="h-4 w-4 shrink-0 opacity-70" />
+              <span className="flex-1">{t.label}</span>
+              <kbd className="flex h-6 min-w-6 items-center justify-center rounded-md border border-border bg-card px-1.5 font-sans text-xs font-semibold text-foreground shadow-[0_1px_0_hsl(var(--border))]">
+                {t.key}
+              </kbd>
+            </li>
+          ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Toolbar({
   tool,
   onToolChange,
@@ -141,13 +165,13 @@ export function Toolbar({
   const showFill = tool === "rect" || tool === "ellipse";
 
   const hasOptions = showColor || showHighlight || showStroke || showFont || showFill;
-  const control = "h-8 rounded-md border border-border bg-background px-2 text-sm pointer-coarse:h-11";
+  const control = "h-8 rounded-lg border border-border bg-card px-2 text-sm pointer-coarse:h-11";
 
   return (
     // Phones: a sideways-scrolling row of tools, and a second row for the
     // current tool's options. Landscape phones: both in one scrolling row.
     // Tablets and up: one wrapping bar.
-    <div className="scrollbar-none flex flex-col border-b border-border bg-background short:flex-row short:items-center short:gap-1.5 short:overflow-x-auto short:px-2 short:py-1 tall:flex-row tall:flex-wrap tall:items-center tall:gap-1.5 tall:px-3 tall:py-2">
+    <div className="scrollbar-none flex flex-col border-b border-border bg-card short:flex-row short:items-center short:gap-1.5 short:overflow-x-auto short:px-2 short:py-1 tall:flex-row tall:flex-wrap tall:items-center tall:gap-1.5 tall:px-3 tall:py-2">
       <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto px-2 py-1 short:contents tall:contents">
         {GROUPS.map((group, gi) => (
           <div key={group.name} className="flex shrink-0 items-center">
@@ -164,9 +188,9 @@ export function Toolbar({
                   aria-keyshortcuts={shortcuts ? t.key : undefined}
                   aria-pressed={tool === t.id}
                   className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-md transition-colors pointer-coarse:h-11 pointer-coarse:w-11",
+                    "flex h-8 w-8 items-center justify-center rounded-lg transition-colors xl:h-9 xl:w-9 pointer-coarse:h-11 pointer-coarse:w-11",
                     tool === t.id
-                      ? "bg-primary text-primary-foreground"
+                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
                       : "text-muted-foreground hover:bg-accent hover:text-foreground"
                   )}
                 >
@@ -184,7 +208,7 @@ export function Toolbar({
             aria-label="Single-key shortcuts"
             aria-pressed={shortcuts}
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-md transition-colors pointer-coarse:h-11 pointer-coarse:w-11",
+              "flex h-8 w-8 items-center justify-center rounded-lg transition-colors xl:h-9 xl:w-9 pointer-coarse:h-11 pointer-coarse:w-11",
               // On shows as pressed; off keeps 3:1 contrast for its icon.
               shortcuts ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"
             )}

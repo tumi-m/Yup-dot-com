@@ -189,7 +189,7 @@ export function YourToolsRow({
   return (
     <div ref={rootRef} className={className}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <Heading className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">Your tools</Heading>
+        <Heading className={cn("font-display font-bold", headingLevel === 2 ? "text-2xl" : "text-xl")}>Your tools</Heading>
         {hasRecent && (
           <button
             type="button"

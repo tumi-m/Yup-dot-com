@@ -57,9 +57,9 @@ export function NavSkeleton({ bare = false }: { bare?: boolean }) {
 /** Editor routes: a toolbar and a page, so opening a document never blanks. */
 export function EditorSkeleton() {
   return (
-    <div className="flex min-h-screen flex-col bg-secondary/40">
+    <div className="flex min-h-screen flex-col bg-paper-200">
       <TopProgress />
-      <div className="flex h-14 items-center gap-2 border-b border-border bg-background px-4">
+      <div className="on-night flex h-14 items-center gap-2 bg-background px-4">
         <Skeleton className="h-8 w-8 rounded-lg" />
         <Skeleton className="h-6 w-40 rounded-md" />
         <div className="ml-auto flex gap-2">
@@ -67,6 +67,7 @@ export function EditorSkeleton() {
           <Skeleton className="h-9 w-24 rounded-lg" />
         </div>
       </div>
+      <div className="h-[3.25rem] border-b border-border bg-card" />
       <main id="main" aria-busy="true" className="flex flex-1 justify-center p-6">
         <Skeleton className="aspect-[1/1.414] w-full max-w-xl rounded-md" />
       </main>

@@ -62,10 +62,10 @@ export function PropertiesPanel({
       ref={ref}
       aria-label="Properties"
       data-properties
-      className="fixed inset-x-0 bottom-0 z-30 max-h-[50dvh] overflow-y-auto rounded-t-2xl border-t border-border bg-background p-4 shadow-2xl md:static md:z-auto md:max-h-none md:w-64 md:shrink-0 md:rounded-none md:border-l md:border-t-0 md:shadow-none"
+      className="fixed inset-x-0 bottom-0 z-30 max-h-[50dvh] overflow-y-auto rounded-t-3xl border-t border-border bg-background p-4 shadow-2xl shadow-indigo-900/30 md:static md:z-auto md:max-h-none md:w-64 md:shrink-0 md:rounded-none md:border-l md:border-t-0 md:shadow-none"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{annotationLabel(annotation)}</h2>
+        <h2 className="font-display text-lg font-bold">{annotationLabel(annotation)}</h2>
         <button
           onClick={onClose}
           className="-m-2.5 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -84,7 +84,7 @@ export function PropertiesPanel({
                 onChange={(e) =>
                   onChange({ ...annotation, fontSize: Number(e.target.value) })
                 }
-                className="h-9 w-full rounded-md border border-input bg-background px-2"
+                className="h-9 w-full rounded-lg border border-input bg-card px-2"
               >
                 {[9, 10, 12, 14, 16, 20, 24, 32, 48].map((s) => (
                   <option key={s} value={s}>
@@ -98,7 +98,7 @@ export function PropertiesPanel({
                 type="color"
                 value={annotation.color}
                 onChange={(e) => onChange({ ...annotation, color: e.target.value }, true)}
-                className="h-9 w-full cursor-pointer rounded-md border border-input bg-background px-1"
+                className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1"
               />
             </Field>
             <label className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export function PropertiesPanel({
                 type="color"
                 value={annotation.stroke}
                 onChange={(e) => onChange({ ...annotation, stroke: e.target.value }, true)}
-                className="h-9 w-full cursor-pointer rounded-md border border-input bg-background px-1"
+                className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1"
               />
             </Field>
             <Field label="Thickness">
@@ -150,7 +150,7 @@ export function PropertiesPanel({
                 onChange={(e) =>
                   onChange({ ...annotation, strokeWidth: Number(e.target.value) })
                 }
-                className="h-9 w-full rounded-md border border-input bg-background px-2"
+                className="h-9 w-full rounded-lg border border-input bg-card px-2"
               >
                 {[1, 2, 3, 5, 8].map((s) => (
                   <option key={s} value={s}>
@@ -179,7 +179,7 @@ export function PropertiesPanel({
                       aria-label="Fill colour"
                       value={annotation.fill}
                       onChange={(e) => onChange({ ...annotation, fill: e.target.value }, true)}
-                      className="h-9 flex-1 cursor-pointer rounded-md border border-input bg-background px-1"
+                      className="h-9 flex-1 cursor-pointer rounded-lg border border-input bg-card px-1"
                     />
                   )}
                 </div>
@@ -209,7 +209,7 @@ export function PropertiesPanel({
                 type="color"
                 value={annotation.color}
                 onChange={(e) => onChange({ ...annotation, color: e.target.value }, true)}
-                className="h-9 w-full cursor-pointer rounded-md border border-input bg-background px-1"
+                className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1"
               />
             </Field>
             <Field label={<OpacityLabel opacity={annotation.opacity} />}>
@@ -240,7 +240,7 @@ export function PropertiesPanel({
                     targetPage: e.target.value === "url" ? null : 0,
                   })
                 }
-                className="h-9 w-full rounded-md border border-input bg-background px-2"
+                className="h-9 w-full rounded-lg border border-input bg-card px-2"
               >
                 <option value="url">Web address</option>
                 <option value="page">Page in this document</option>
@@ -261,7 +261,7 @@ export function PropertiesPanel({
                   onChange={(e) =>
                     onChange({ ...annotation, targetPage: Number(e.target.value) })
                   }
-                  className="h-9 w-full rounded-md border border-input bg-background px-2"
+                  className="h-9 w-full rounded-lg border border-input bg-card px-2"
                 >
                   {Array.from({ length: pageCount }, (_, i) => (
                     <option key={i} value={i}>
@@ -401,14 +401,14 @@ function EditFields({
               onCancel({ ...annotation, text: start.current });
             }
           }}
-          className="h-11 w-full rounded-md border border-input bg-background px-3 text-base placeholder:italic md:h-9 md:text-sm"
+          className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base placeholder:italic md:h-9 md:text-sm"
         />
       </Field>
       <Field label="Font size">
         <select
           value={annotation.fontSize}
           onChange={(e) => onChange({ ...annotation, fontSize: Number(e.target.value) })}
-          className="h-9 w-full rounded-md border border-input bg-background px-2 pointer-coarse:h-11"
+          className="h-9 w-full rounded-lg border border-input bg-card px-2 pointer-coarse:h-11"
         >
           {sizes.map((s) => (
             <option key={s} value={s}>
@@ -432,7 +432,7 @@ function EditFields({
           type="color"
           value={annotation.color}
           onChange={(e) => onChange({ ...annotation, color: e.target.value }, true)}
-          className="h-9 w-full cursor-pointer rounded-md border border-input bg-background px-1 pointer-coarse:h-11"
+          className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1 pointer-coarse:h-11"
         />
       </Field>
       <div className="space-y-2 text-xs text-muted-foreground">
@@ -492,7 +492,7 @@ function OptionsField({
         if (next.join("\n") !== options.join("\n")) onChange(next);
       }}
       rows={4}
-      className="w-full rounded-md border border-input bg-background p-2 text-sm"
+      className="w-full rounded-lg border border-input bg-card p-2 text-sm"
     />
   );
 }

@@ -14,6 +14,7 @@ import { trackBeginCheckout, trackPurchase, type CheckoutChoice } from "@/lib/an
 import { paymentOutcome, paymentPlanName, waitForPayment, type PaymentOutcome } from "@/lib/billing-ui";
 import { focusAfterRemove } from "@/components/list-focus";
 import { loginHref } from "@/components/auth-redirect";
+import { cn } from "@/lib/utils";
 
 export type CheckoutRequest =
   | { plan: PaidPlanId; mode: "subscription" }
@@ -213,7 +214,7 @@ export function PaymentReturn({ reference }: { reference: string }) {
         exit={FADE_EXIT}
         transition={ENTER_T}
         role="status"
-        className="relative mt-6 flex items-center gap-4 rounded-2xl border border-border bg-card p-5"
+        className="paper-card relative mt-7 flex items-center gap-4 rounded-2xl p-5"
       >
         {state === "checking" && (
           <>
@@ -225,7 +226,7 @@ export function PaymentReturn({ reference }: { reference: string }) {
           <>
             <SuccessBadge size={48} className="mx-0" />
             <div>
-              <p className="text-lg font-semibold">Payment received</p>
+              <p className="font-display text-xl font-bold">Payment received</p>
               {planName && <p className="text-sm text-muted-foreground">You&apos;re on {planName}.</p>}
             </div>
           </>
@@ -272,6 +273,21 @@ export function PaymentReturn({ reference }: { reference: string }) {
         )}
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+/** Seat colours in turn, so neighbours at the table differ. */
+const SEATS = ["bg-indigo-600", "bg-coral-600", "bg-sage-600", "bg-amber-600", "bg-sky-600"];
+
+/** A person at the table: the first letter of their email. */
+function Initial({ email, index }: { email: string; index: number }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase text-white", SEATS[index % SEATS.length])}
+    >
+      {email.charAt(0)}
+    </span>
   );
 }
 
@@ -342,22 +358,36 @@ export function TeamSeats({
 
   return (
     <div>
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold">Team</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h2 className="font-display text-3xl font-bold">Team</h2>
         {!ended && (
-          <p className="text-sm text-muted-foreground" data-testid="seat-usage">
-            {used} of {seats} seats
-          </p>
+          <div className="flex items-center gap-3">
+            {/* The seats round the table: taken, then free. */}
+            <span aria-hidden className="flex gap-1">
+              {Array.from({ length: seats }, (_, i) => {
+                const who = i === 0 ? ownerEmail : members[i - 1];
+                return who ? (
+                  <Initial key={i} email={who} index={i} />
+                ) : (
+                  <span key={i} className="h-8 w-8 rounded-full border-2 border-dashed border-foreground/30" />
+                );
+              })}
+            </span>
+            <p className="text-sm font-medium text-muted-foreground" data-testid="seat-usage">
+              {used} of {seats} seats
+            </p>
+          </div>
         )}
       </div>
-      <ul ref={listRef} className="relative mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
+      <ul ref={listRef} className="paper-card relative mt-5 divide-y divide-border overflow-hidden rounded-2xl">
         {/* Long emails wrap, so Remove stays inside the card on a phone. */}
-        <li className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-          <span className="min-w-0 break-all">{ownerEmail}</span>
+        <li className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-sm">
+          <Initial email={ownerEmail} index={0} />
+          <span className="min-w-0 flex-1 break-all font-medium">{ownerEmail}</span>
           <span className="shrink-0 text-muted-foreground">Owner</span>
         </li>
         <AnimatePresence initial={false} mode="popLayout">
-          {members.map((m) => (
+          {members.map((m, i) => (
             <motion.li
               key={m}
               layout="position"
@@ -365,13 +395,14 @@ export function TeamSeats({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, x: 24, transition: EXIT_T }}
               transition={{ ...ENTER_T, layout: SPRING_LAYOUT }}
-              className="flex items-center justify-between gap-3 px-5 py-3 text-sm"
+              className="flex min-h-14 items-center gap-3 py-2.5 pl-4 pr-2 text-sm"
             >
-              <span className="min-w-0 break-all">{m}</span>
+              <Initial email={m} index={i + 1} />
+              <span className="min-w-0 flex-1 break-all font-medium">{m}</span>
               <Button
                 variant="ghost"
-                size="sm"
-                className="shrink-0"
+                size="icon"
+                className="h-11 w-11 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 aria-label={`Remove ${m}`}
                 data-member={m}
                 // aria-disabled, not disabled: a disabled button drops the focus it has.
@@ -394,6 +425,7 @@ export function TeamSeats({
         >
           <Input
             ref={emailRef}
+            className="h-11 bg-card"
             type="email"
             required
             placeholder="colleague@company.co.za"
@@ -407,7 +439,7 @@ export function TeamSeats({
             aria-describedby={error ? "team-error" : undefined}
           />
           {/* aria-disabled, not disabled: a disabled button drops the focus it has. */}
-          <Button type="submit" aria-disabled={busy !== null || undefined}>
+          <Button type="submit" className="h-11 px-5" aria-disabled={busy !== null || undefined}>
             {busy === "add" ? <Loader2 className="motion-safe:animate-spin" /> : <UserPlus />}
             Add
           </Button>

@@ -55,7 +55,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToasts, ToastStack } from "@/components/ui/toast";
 import { cn, uuid } from "@/lib/utils";
-import { Toolbar } from "./Toolbar";
+import { ShortcutList, Toolbar } from "./Toolbar";
 import { PageView } from "./PageView";
 import { ThumbnailSidebar } from "./ThumbnailSidebar";
 import { PropertiesPanel } from "./PropertiesPanel";
@@ -970,9 +970,10 @@ export function PdfEditor({
   return (
     // A full-height app: it ends above the cookie banner while that is up
     // (--consent-space), so the page never scrolls and the zoom bar stays clear.
-    <div className="flex h-[calc(100dvh-var(--consent-space,0px))] flex-col bg-secondary/30">
+    <div className="flex h-[calc(100dvh-var(--consent-space,0px))] flex-col bg-paper-200">
       {/* Top bar */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-2 sm:gap-3 sm:px-3">
+      {/* The top bar is night, so the white page below is the brightest thing on screen. */}
+      <header className="on-night flex h-14 shrink-0 items-center justify-between gap-2 bg-background px-2 sm:gap-3 sm:px-3">
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           <Button asChild variant="ghost" size="icon" className="shrink-0">
             <Link
@@ -997,7 +998,7 @@ export function PdfEditor({
             <PanelLeft />
           </Button>
           )}
-          <h1 className="min-w-0 truncate text-base font-semibold">{docName}</h1>
+          <h1 className="min-w-0 truncate font-display text-base font-bold sm:text-lg">{docName}</h1>
           {source.kind === "local" && (
             <span
               title="Stored in this browser only"
@@ -1126,7 +1127,7 @@ export function PdfEditor({
       )}
 
       {!loadError && hasFields && (
-        <div className="shrink-0 border-b border-border bg-background px-3 pb-2 pt-0.5 text-sm">
+        <div className="shrink-0 border-b border-border bg-card px-3 pb-2 pt-0.5 text-sm">
           <label className="flex cursor-pointer items-start gap-2.5 py-1.5 pointer-coarse:py-2.5">
             <input
               type="checkbox"
@@ -1232,7 +1233,7 @@ export function PdfEditor({
             // left-0 keeps the controls in view while a zoomed page scrolls sideways.
             // Above the phone sheet while it is open, so zoom stays in reach.
             <div className="pointer-events-none sticky bottom-4 left-0 flex justify-center" style={sheetCover ? { bottom: sheetCover + 16 } : undefined}>
-              <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border bg-background/95 px-1.5 py-1.5 shadow-lg backdrop-blur sm:gap-1 sm:px-2">
+              <div className="on-night glass-night pointer-events-auto flex bg-indigo-900/90 items-center gap-0.5 rounded-full px-1.5 py-1.5 sm:gap-1 sm:px-2">
                 {/* aria-disabled, not disabled: a disabled button drops the focus it has. */}
                 <Button
                   variant="ghost"
@@ -1264,7 +1265,7 @@ export function PdfEditor({
                       }
                     }}
                     style={{ width: `${Math.max(3, String(numPages).length + 1)}ch` }}
-                    className="h-8 rounded-md border border-input bg-background text-center tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="h-8 rounded-md border border-input bg-transparent text-center tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                   <span className="whitespace-nowrap">/ {numPages}</span>
                 </span>
@@ -1278,7 +1279,7 @@ export function PdfEditor({
                 >
                   <ChevronRight />
                 </Button>
-                <div className="mx-1 hidden h-5 w-px bg-border min-[400px]:block" />
+                <div className="mx-1 hidden h-5 w-px bg-white/25 min-[400px]:block" />
                 <Button
                   variant="ghost"
                   size="icon"
@@ -1317,11 +1318,12 @@ export function PdfEditor({
         {!selected && !loadError && (
           <aside
             aria-label="Properties"
-            className="hidden w-64 shrink-0 border-l border-border bg-background p-4 md:block"
+            className="hidden w-64 shrink-0 overflow-y-auto border-l border-border bg-background p-4 md:block"
           >
             <p className="text-sm text-muted-foreground">
               {tool === "edit-text" ? "Choose a line of text to change it." : "Select an item to change it."}
             </p>
+            {shortcuts && <ShortcutList tool={tool} />}
           </aside>
         )}
         {selected && (

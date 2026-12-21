@@ -7,7 +7,7 @@ import { ArrowRight, FileText, Trash2 } from "lucide-react";
 import { ENTER_T, EXIT_T, staggerDelay } from "@/components/motion/primitives";
 import { deleteLocalDoc, listLocalDocSummaries } from "@/lib/local-store";
 import { docTitle, editedLabel, localDocHref, pagesLabel, recentDocs, type LocalDocSummary } from "@/lib/local-docs";
-import { formatBytes } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import { focusableAfter } from "@/components/list-focus";
 
 /**
@@ -184,7 +184,7 @@ export function ContinueList({
 
   return (
     <div ref={rootRef} className={className}>
-      <Heading className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted-foreground">Continue editing</Heading>
+      <Heading className={cn("mb-3 font-display font-bold", headingLevel === 2 ? "text-2xl" : "text-xl")}>Continue editing</Heading>
       <ul className="space-y-2">
         <AnimatePresence initial={false}>
           {docs.map((d, i) => (

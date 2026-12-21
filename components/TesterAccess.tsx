@@ -267,7 +267,7 @@ export function RedeemFlow({ signedIn }: { signedIn: boolean }) {
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-border bg-card p-6" data-testid="redeem">
+    <div className="paper-card mt-6 rounded-3xl p-6 sm:p-7" data-testid="redeem">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={phase.kind} data-phase={phase.kind} initial={ENTER.initial} animate={ENTER.animate} exit={FADE_EXIT}>
           {phase.kind === "start" || phase.kind === "checking" ? (

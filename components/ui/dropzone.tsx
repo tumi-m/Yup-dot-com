@@ -167,8 +167,9 @@ export function Dropzone({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed bg-card px-6 py-12 text-center transition-[border-color,background-color] duration-150",
-        dragging ? "border-primary bg-primary/5" : "border-primary/30 hover:border-primary/60",
+        // The same sheet with a cutting line as ToolDropzone.
+        "flex flex-col items-center justify-center gap-4 rounded-3xl border-2 border-transparent bg-card px-6 py-12 text-center shadow-xl shadow-graphite-900/10 outline-dashed outline-2 -outline-offset-[14px] transition-[outline-color,background-color] duration-150",
+        dragging ? "bg-indigo-50 outline-primary" : "outline-graphite-300 hover:outline-primary/60",
         className
       )}
       {...handlers}
@@ -192,7 +193,7 @@ export function Dropzone({
         busy={busy}
         className="bg-primary text-primary-foreground shadow-lg shadow-primary/30 [&_svg]:h-6 [&_svg]:w-6"
       />
-      <p className="text-lg font-semibold">{dragging ? "Release" : label}</p>
+      <p className="font-display text-2xl font-bold">{dragging ? "Release" : label}</p>
       <Button
         type="button"
         size="lg"

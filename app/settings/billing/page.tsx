@@ -18,6 +18,10 @@ import { isOurReference } from "@/lib/paystack";
 import { displayPrice } from "@/lib/currency";
 import { getPriceDisplay } from "@/lib/local-prices";
 import { loginHref } from "@/components/auth-redirect";
+import { Check } from "lucide-react";
+import { Morning, Stars } from "@/components/scene/Landscape";
+import { HatArt } from "@/components/scene/HatArt";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing", robots: { index: false, follow: false } };
@@ -51,25 +55,42 @@ export default async function BillingPage({
   // The question is about when all of it ends (Pro time can follow Team time).
   const tester = billing.source === "tester" && billing.tester ? (billing.tester.then ?? billing.tester) : null;
   const paying = showsMonthlyPrice(billing);
+  const night = profile.plan !== "free";
   const cards = <PricingCards isAuthed currentPlan={profile.plan} billing={billing} display={display} />;
 
   return (
     <div className="min-h-screen">
       <AppNav plan={profile.plan} email={profile.email} billing={profile.billing} />
-      <main id="main" className="container max-w-5xl py-10">
+      <main id="main" className="relative -mt-[65px] pb-20 pt-[65px]">
+        <Morning hue="indigo" low className="h-[340px]" />
+        <div className="container relative max-w-5xl pt-8 sm:pt-12">
         {/* Focus lands here when the payment notice is dismissed (its button goes with it). */}
-        <h1 id={BILLING_TITLE_ID} tabIndex={-1} className="font-display text-4xl font-bold outline-none">
+        <h1 id={BILLING_TITLE_ID} tabIndex={-1} className="font-display text-5xl font-bold leading-[1.02] outline-none">
           Billing
         </h1>
 
         {reference && <PaymentReturn key={reference} reference={reference} />}
 
-        <section className="mt-6 rounded-2xl border border-border bg-card p-6" data-testid="current-plan">
-          <p className="text-sm text-muted-foreground">Current plan</p>
-          <div className="mt-1 flex items-center justify-between gap-4">
+        {/* A paid plan is a piece of the night sky, as the recommended one is on Pricing. */}
+        <section
+          className={cn("relative mt-7 rounded-3xl p-6 sm:p-8", night ? "on-night bg-card shadow-2xl shadow-indigo-900/30" : "paper-card")}
+          data-testid="current-plan"
+        >
+          {night && (
+            <>
+              <div aria-hidden className="absolute inset-0 overflow-hidden rounded-3xl">
+                {/* Along the top, right of the plan's name, clear of the small print. */}
+                <Stars className="bottom-auto left-[45%] h-24" />
+              </div>
+              <HatArt className="scenery absolute -top-10 right-6 w-24 rotate-[14deg] drop-shadow-[0_10px_10px_rgb(16_23_95/0.35)] sm:-top-12 sm:right-10 sm:w-28" />
+            </>
+          )}
+          <div className="relative">
+          <p className="text-sm font-medium text-muted-foreground">Current plan</p>
+          <div className={cn("mt-1 flex flex-wrap justify-between gap-x-8 gap-y-3", night ? "items-end" : "items-center")}>
             {/* min-w-0 and break-words: a Team owner's long email in "Seat on …'s team" wraps inside the card. */}
             <div className="min-w-0">
-              <p className="text-2xl font-bold">{planTitle(billing)}</p>
+              <p className="font-display text-5xl font-bold leading-tight">{planTitle(billing)}</p>
               {status.map((line) => (
                 <p key={line} className="break-words text-sm text-muted-foreground">
                   {line}
@@ -77,10 +98,10 @@ export default async function BillingPage({
               ))}
             </div>
             {paying && (
-              <div className="text-right">
-                <p className="text-lg font-semibold">
+              <div className="sm:text-right">
+                <p className="font-display text-3xl font-bold">
                   {displayPrice(display, plan.priceMonthly)}
-                  <span className="text-sm font-normal text-muted-foreground">/mo</span>
+                  <span className="ml-0.5 font-sans text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
                 {!display.local && plan.priceMonthly > 0 && (
                   <p className="text-xs text-muted-foreground">Billed as {formatPrice(plan.priceMonthly)}</p>
@@ -88,6 +109,16 @@ export default async function BillingPage({
               </div>
             )}
           </div>
+
+          {night && (
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {plan.features.map((f) => (
+                <li key={f} className="flex items-center gap-2">
+                  <Check aria-hidden className="h-4 w-4 shrink-0 text-primary" /> {f}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {sub?.pastDue && sub.live && (
             <div className="mt-5 rounded-xl bg-destructive/10 p-4 text-sm">
@@ -103,11 +134,12 @@ export default async function BillingPage({
           )}
 
           {sub?.manageable || (billing.base.source === "prepaid" && prepaid) ? (
-            <div className="mt-5 space-y-4 border-t border-border pt-5">
+            <div className="mt-6 space-y-4 border-t border-border pt-6">
               {sub?.manageable && <ManageBillingButton />}
               {billing.base.source === "prepaid" && prepaid && <ExtendButtons plan={prepaid.plan} display={display} />}
             </div>
           ) : null}
+          </div>
         </section>
 
         <TesterCodeEntry />
@@ -120,7 +152,7 @@ export default async function BillingPage({
 
         {!sub?.active && !sub?.live && billing.base.source !== "prepaid" &&
           (tester ? (
-            <details className="group mt-10 rounded-2xl border border-border bg-card transition-shadow open:shadow-md" data-testid="tester-plans">
+            <details className="group mt-10 paper-card rounded-2xl" data-testid="tester-plans">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
                 Keep {PLANS[tester.plan].name} after {formatBillingDate(tester.until)}?
                 <span aria-hidden className="text-xl leading-none text-primary transition-transform duration-base ease-in-out group-open:rotate-45 motion-reduce:transition-none">+</span>
@@ -130,10 +162,11 @@ export default async function BillingPage({
             </details>
           ) : (
             <>
-              <h2 className="mt-12 text-xl font-semibold">Upgrade</h2>
+              <h2 className="mt-14 font-display text-3xl font-bold">Upgrade</h2>
               <div className="mt-6">{cards}</div>
             </>
           ))}
+        </div>
       </main>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Stars } from "@/components/scene/Landscape";
 import { formatLimitBytes, LIMITS, type Tier, type TierLimits } from "@/lib/limits";
 import { PLANS, formatPrice } from "@/lib/plans";
 import { displayPrice } from "@/lib/currency";
@@ -229,18 +230,19 @@ export function UpgradeDialog({
         className="max-w-md overflow-x-hidden p-0"
         closeClassName="text-white/90 hover:bg-white/15 hover:text-white focus-visible:ring-white"
       >
-        <div className="relative bg-gradient-to-br from-indigo-600 via-coral-600 to-amber-600 px-6 pb-8 pt-7 text-white">
+        <div className="on-night relative overflow-hidden bg-indigo-900 px-6 pb-8 pt-7">
+          <Stars className="left-1/2" />
           <motion.div
             initial={{ scale: 0.6, rotate: -12 }}
             animate={{ scale: 1, rotate: 0 }}
             transition={SPRING}
-            className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20"
+            className="relative mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-200 text-indigo-900"
           >
             {offerFreeAccount ? <Sparkles className="h-6 w-6" /> : <Crown className="h-6 w-6" />}
           </motion.div>
-          <DialogHeader className="text-left">
-            <DialogTitle className="text-xl text-white">{copy.title}</DialogTitle>
-            <DialogDescription className="text-white">{paidNote ?? copy.body(tier)}</DialogDescription>
+          <DialogHeader className="relative text-left">
+            <DialogTitle className="pr-8">{copy.title}</DialogTitle>
+            <DialogDescription>{paidNote ?? copy.body(tier)}</DialogDescription>
           </DialogHeader>
         </div>
         <div className="space-y-5 px-6 pb-6">

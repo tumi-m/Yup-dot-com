@@ -53,7 +53,7 @@ export function PasswordForm({ next }: { next?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-3 rounded-2xl border border-border bg-card p-6">
+    <form onSubmit={handleSubmit} className="paper-card mt-6 space-y-3 rounded-3xl p-6 sm:p-7">
       <div>
         <label htmlFor="new-password" className="text-sm font-medium">New password</label>
         <Input
