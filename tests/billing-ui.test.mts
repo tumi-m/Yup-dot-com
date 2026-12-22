@@ -144,7 +144,7 @@ for (const v of [{ plan: undefined, billing: undefined }, viewer(row())]) {
   check("in flight → retry", ["ongoing", "pending", "processing", "queued"].every((s) => paymentOutcome(200, s) === "retry") &&
     paymentOutcome(202, "pending") === "retry" && paymentOutcome(202, undefined) === "retry");
   check("errors without a payment status are unknown, not 'not charged'",
-    [[400, undefined], [401, undefined], [404, undefined], [422, "failed-ish"], [500, undefined], [503, undefined]]
+    [[400, undefined], [401, undefined], [404, undefined], [422, "failed-ish"], [500, undefined]]
       .every(([code, s]) => paymentOutcome(code as number, s) === "unknown"));
 }
 

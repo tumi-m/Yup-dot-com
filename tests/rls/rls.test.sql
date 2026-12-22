@@ -608,6 +608,21 @@ drop function public.rlstest_list_emails();
 drop table public.rlstest_notes, public.rlstest_copy;
 select rlstest.expect('audit: clean again',                'postgres', null, 'select count(*) from rlstest.audit', 'value:0');
 
+-- ---------- Applying billing changes ----------
+select rlstest.expect('apply_billing: anon calls it', 'anon', null, format($$select public.apply_billing(%L, '{"plan":"team"}')$$, :'A'), 'denied');
+select rlstest.expect('apply_billing: nor a signed-in user', 'authenticated', :'A', format($$select public.apply_billing(%L, '{"plan":"team","prepaid_plan":"team"}')$$, :'A'), 'denied');
+update public.profiles set prepaid_plan = null, paid_until = null, subscription_plan = null, subscription_status = null, current_period_end = null where id = :'A';
+insert into public.billing_events (id, type, pending_since) values ('rlstest:1', 't', now()), ('rlstest:2', 't', now());
+select rlstest.expect('apply_billing: saves the change', 'postgres', null, format(
+  $$select public.apply_billing(%L, '{"plan":"pro","prepaid_plan":"pro","paid_until":"2099-01-01T00:00:00Z"}', '{"paid_until":null}', '{rlstest:1}')$$, :'A'), 'value:true');
+select rlstest.expect('  and marks its event applied, with it', 'postgres', null, format(
+  $$select (select prepaid_plan || paid_until::date from public.profiles where id = %L) || (select count(*) from public.billing_events where id like 'rlstest:%%' and pending_since is null)$$, :'A'), 'value:pro2099-01-011');
+select rlstest.expect('apply_billing: refuses when the account changed meanwhile', 'postgres', null, format(
+  $$select public.apply_billing(%L, '{"paid_until":"2099-02-01T00:00:00Z"}', '{"paid_until":null}', '{rlstest:2}')$$, :'A'), 'value:false');
+select rlstest.expect('  and leaves the event unfinished', 'postgres', null, format(
+  $$select (select paid_until::date::text from public.profiles where id = %L) || (select count(*) from public.billing_events where id = 'rlstest:2' and pending_since is not null)$$, :'A'), 'value:2099-01-011');
+delete from public.billing_events where id like 'rlstest:%';
+
 -- ---------- Report ----------
 \o
 \pset format aligned

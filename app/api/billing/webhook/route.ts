@@ -4,6 +4,8 @@ import { json } from "@/lib/billing-route";
 import { disableSubscription, fetchSubscription, listRefunds, planForCode, verifyTransaction } from "@/lib/paystack";
 
 export const dynamic = "force-dynamic";
+// Under CLAIM_MS (lib/billing-store.ts): an event is only taken over once this has stopped.
+export const maxDuration = 60;
 
 /**
  * Paystack webhook. Set https://<domain>/api/billing/webhook as the Webhook

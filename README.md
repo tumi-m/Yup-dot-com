@@ -383,11 +383,15 @@ stuck on iOS 16 never get it).
 `/tools/chat-with-pdf` parses the PDF in the browser and sends only its
 page-tagged text to `POST /api/ai/chat`, which streams the answer back as
 NDJSON. The model runs on [Ollama](https://ollama.com): Ollama Cloud by
-default (DeepSeek V4.1 Flash), or your own Ollama server. The text is sent to
+default (DeepSeek V4.1 Flash 1214; if the host has no such release, the
+newest V4.1 Flash), or your own Ollama server. The text is sent to
 that host; the file never is. Guard rails: a daily allowance per tier (guests
-included); long documents are cut at a page boundary to the plan's budget, and
-both the model and the user are told which pages were read; the model's
-reasoning is never shown. Returns `503` until `OLLAMA_API_KEY` (Ollama Cloud)
+included); of a document longer than the plan's budget, each question gets the
+whole pages it is about (`lib/ai/document.ts`: pages it names, then pages using
+its rarer words, with their neighbours and the opening pages), or the start of
+the document when the question points nowhere ("Summarise"), and both the model
+and the user are told which pages were read; the model's reasoning is never
+shown. Returns `503` until `OLLAMA_API_KEY` (Ollama Cloud)
 or `OLLAMA_HOST` (your own server) is set.
 
 ## Translate PDF
@@ -1060,7 +1064,7 @@ Variables** and redeploy:
 | `PAYSTACK_PLAN_PRO`, `PAYSTACK_PLAN_TEAM` | monthly subscriptions (`PLN_…` codes) |
 | `OLLAMA_API_KEY` | Chat with PDF and Translate PDF on Ollama Cloud. Create one at ollama.com/settings/keys |
 | `OLLAMA_HOST` | Optional. Your own Ollama server (HTTPS, behind a proxy that checks the key). Default `https://ollama.com` |
-| `OLLAMA_MODEL` | Optional. Default `deepseek-v4.1-flash` on Ollama Cloud, `deepseek-v4.1-flash:cloud` on your own server |
+| `OLLAMA_MODEL` | Optional. Default `deepseek-v4.1-flash:1214` on Ollama Cloud, `deepseek-v4.1-flash:1214-cloud` on your own server, falling back to `deepseek-v4.1-flash` when the host has no such release. A model set here is never swapped |
 | `OLLAMA_THINK` | Optional. Reasoning level: `low` (default for DeepSeek V4.1 Flash), `medium`, `high`, `max`, `false` |
 | `OLLAMA_CONTEXT_TOKENS` | Optional. Context window to ask the model for (`num_ctx`, at least 8192). Unset: the model's default |
 | `MEDIA_WORKER_URL`, `MEDIA_WORKER_SECRET` | YouTube downloads, Word and Excel to PDF, and HTML to PDF — see [`media-worker/README.md`](media-worker/README.md) |
@@ -1182,6 +1186,18 @@ The webhook handles `charge.success`, `subscription.create`,
 subscription past due, Paystack is asked how it stands now, since a failure
 can be delivered after the renewal went through; if Paystack can't be asked
 the failure counts. Each delivery is applied once (`billing_events` records them).
+The change it makes and the note that it was applied are saved together
+(`apply_billing`), so a delivery cut off part way, by a crash or a database
+outage, is taken up again two minutes later when Paystack resends it. On a
+project set up before this, run
+[`supabase/migrations/20261222000000_billing_claims.sql`](supabase/migrations/20261222000000_billing_claims.sql)
+(before or after deploying; until then such a payment stays unapplied, as it
+did, and the logs say the migration is missing). An account whose period is
+over but that still looks subscribed is checked with Paystack when it is next
+used (`lib/billing-refresh.ts`), which recovers a renewal or cancel whose
+webhook was lost; the logs then say to check the webhook URL. Renewals keep
+the price they started on: when raising a price, leave `LOWEST_MONTHLY_PRICE`
+(`lib/plans.ts`) as it is.
 Only payments started by this site's checkout change a plan: checkout signs
 its metadata with a key derived from the secret key (see
 [SECURITY.md](SECURITY.md#payments)). A `subscription.create` that arrives

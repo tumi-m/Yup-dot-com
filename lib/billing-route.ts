@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { getAccount, type Account } from "@/lib/profile";
+import { AccountUnavailableError, getAccount, type Account } from "@/lib/profile";
 import { isAdminConfigured } from "@/lib/billing-store";
 import { paystackConfigFromEnv, type PaystackConfig } from "@/lib/paystack";
 
@@ -22,7 +22,13 @@ export async function billingContext(
   if (opts.paystack !== false && !paystack) {
     return json({ error: "Payments aren't set up yet." }, 503);
   }
-  const account = await getAccount();
+  let account: Account | null;
+  try {
+    account = await getAccount();
+  } catch (err) {
+    if (!(err instanceof AccountUnavailableError)) throw err;
+    return json({ error: "Your account can't be reached right now. Try again in a moment." }, 503);
+  }
   if (!account) return json({ error: "Log in first." }, 401);
   return { account, paystack: paystack ?? { secretKey: "" } };
 }

@@ -250,7 +250,8 @@ export function paymentOutcome(httpStatus: number, status: unknown): PaymentOutc
     case "queued":
       return "retry";
   }
-  return httpStatus === 202 ? "retry" : "unknown";
+  // 503: the account can't be read just now, which says nothing about the payment.
+  return httpStatus === 202 || httpStatus === 503 ? "retry" : "unknown";
 }
 
 /** The name of the plan a successful verify response says is in use, or null. */

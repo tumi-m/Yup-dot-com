@@ -37,7 +37,7 @@ export default async function PricingPage({
     getCurrentUser(),
     searchParams.then((sp) => getPriceDisplay(sp.currency)),
   ]);
-  const profile = user ? await getProfile() : null;
+  const profile = user ? await getProfile().catch(() => null) : null;
 
   return (
     <div className="flex min-h-screen flex-col">

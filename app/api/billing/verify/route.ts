@@ -5,6 +5,8 @@ import { isOurReference, planForCode, verifyTransaction } from "@/lib/paystack";
 import { isPaidPlan, isPrepaidMonths } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
+// Under CLAIM_MS (lib/billing-store.ts): an event is only taken over once this has stopped.
+export const maxDuration = 60;
 
 /**
  * Called when the customer returns from checkout. Confirms the payment with

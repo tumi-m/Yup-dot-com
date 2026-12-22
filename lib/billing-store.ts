@@ -33,6 +33,23 @@ function fail(what: string, error: { message?: string; code?: string } | null) {
 // Postgres' and PostgREST's codes for a table that isn't there.
 const MISSING_TABLE = new Set<string | undefined>(["42P01", "PGRST205"]);
 
+// Their codes for a column or function that isn't there.
+const MISSING_CLAIMS = new Set<string | undefined>(["42703", "PGRST204", "42883", "PGRST202"]);
+
+/**
+ * How long a request may work on an event before another takes it over. Well
+ * past the billing routes' maxDuration, so whoever had it has stopped.
+ */
+export const CLAIM_MS = 2 * 60_000;
+
+let toldClaims = false;
+/** Says once that a payment cut off part way can't be taken up again yet. */
+function missingClaims() {
+  if (toldClaims) return;
+  toldClaims = true;
+  console.error("Billing: a payment cut off while being saved won't be retried. Run supabase/migrations/20261222000000_billing_claims.sql.");
+}
+
 const told = new Set<string>();
 /** Says once per table that a migration hasn't been run. */
 function missingTable(table: string) {
@@ -44,20 +61,47 @@ function missingTable(table: string) {
 export function supabaseBillingStore(admin: Admin = createAdminClient()): BillingStore {
   return {
     async claimEvent(key, type) {
-      const { error } = await admin.from("billing_events").insert({ id: key, type });
+      const events = () => admin.from("billing_events");
+      const now = Date.now();
+      let { error } = await events().insert({ id: key, type, pending_since: new Date(now).toISOString() });
+      if (MISSING_CLAIMS.has(error?.code)) {
+        // Migration not run yet: claimed once and for all, as before.
+        missingClaims();
+        ({ error } = await events().insert({ id: key, type }));
+        if (error?.code === "23505") return false;
+      }
       if (!error) return true;
-      if (error.code === "23505") return false; // unique violation: already processed
-      fail("claim event", error);
-      return false;
+      if (error.code !== "23505") fail("claim event", error);
+      // Recorded already. Left unfinished for too long, it is taken over; one
+      // request at a time can, as the update finds it unfinished only once.
+      const stale = new Date(now - CLAIM_MS).toISOString();
+      const taken = await events().update({ pending_since: new Date(now).toISOString() }).eq("id", key).lt("pending_since", stale).select("id");
+      fail("take over event", taken.error);
+      if (taken.data?.length) {
+        console.error(`Billing: taking up ${type} again, cut off before it was saved (${key.split(":")[0]}).`);
+        return true;
+      }
+      const seen = await events().select("pending_since").eq("id", key).maybeSingle();
+      fail("read event", seen.error);
+      // Gone (released just now), or being worked on.
+      return seen.data && seen.data.pending_since === null ? false : "busy";
+    },
+    async finishEvents(keys) {
+      const { error } = await admin.from("billing_events").update({ pending_since: null }).in("id", keys);
+      if (MISSING_CLAIMS.has(error?.code)) return missingClaims();
+      fail("finish event", error);
     },
     async releaseEvent(key) {
-      await admin.from("billing_events").delete().eq("id", key);
+      const { error } = await admin.from("billing_events").delete().eq("id", key);
+      // Not thrown: it is called while another failure is on its way out. The
+      // event is taken over once its time is up.
+      if (error) console.error("Billing: couldn't release an event", key.split(":")[0], error.message);
     },
     async getRow(userId) {
       const [{ data, error }, start, period] = await Promise.all([
         admin.from("profiles").select(COLUMNS).eq("id", userId).maybeSingle(),
         admin.from("subscription_starts").select("authorization_hash").eq("user_id", userId).maybeSingle(),
-        admin.from("subscription_periods").select("reference").eq("user_id", userId).maybeSingle(),
+        admin.from("subscription_periods").select("reference, updated_at").eq("user_id", userId).maybeSingle(),
       ]);
       fail("read profile", error);
       // Without the table (migration not run yet) no first charge is waiting:
@@ -68,7 +112,7 @@ export function supabaseBillingStore(admin: Admin = createAdminClient()): Billin
       if (MISSING_TABLE.has(period.error?.code)) missingTable("subscription_periods");
       else fail("read subscription period", period.error);
       if (!data) return null;
-      return { ...(data as BillingRow), start_authorization: start.data?.authorization_hash ?? null, period_reference: period.data?.reference ?? null };
+      return { ...(data as BillingRow), start_authorization: start.data?.authorization_hash ?? null, period_reference: period.data?.reference ?? null, period_recorded_at: period.data?.updated_at ?? null };
     },
     async findUserId(by) {
       const [column, value] = by.subscriptionCode
@@ -121,8 +165,33 @@ export function supabaseBillingStore(admin: Admin = createAdminClient()): Billin
       if (MISSING_TABLE.has(error?.code)) return;
       fail("note stopped subscription", error);
     },
-    async updateRow(userId, patch: BillingPatch) {
+    async updateRow(userId, patch: BillingPatch, { finish = [], seen } = {}) {
       const { start_authorization: card, period_reference: periodRef, ...profile } = patch;
+      const { data: applied, error: failed } = await admin.rpc("apply_billing", {
+        p_user: userId,
+        p_patch: profile,
+        p_seen: seen
+          ? {
+              paid_until: seen.paid_until,
+              prepaid_plan: seen.prepaid_plan,
+              current_period_end: seen.current_period_end,
+              subscription_plan: seen.subscription_plan,
+              subscription_status: seen.subscription_status,
+              paystack_subscription_code: seen.paystack_subscription_code,
+            }
+          : null,
+        p_finish: finish,
+        p_set_card: card !== undefined,
+        p_card: card ?? null,
+        p_period: periodRef ?? null,
+      });
+      if (!failed) {
+        if (applied === false) throw new StoreError("update billing: the account changed meanwhile");
+        return;
+      }
+      if (!MISSING_CLAIMS.has(failed.code)) fail("update billing", failed);
+      // Migration not run yet: one write after another.
+      missingClaims();
       if (periodRef) {
         const { error } = await admin
           .from("subscription_periods")
@@ -140,6 +209,7 @@ export function supabaseBillingStore(admin: Admin = createAdminClient()): Billin
       }
       const { error } = await admin.from("profiles").update(profile).eq("id", userId);
       fail("update billing", error);
+      if (finish.length) await this.finishEvents!(finish);
     },
   };
 }

@@ -12,6 +12,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   CURRENCY,
+  LOWEST_MONTHLY_PRICE,
   TEAM_MEMBER_LIMIT,
   PLANS,
   isPaidPlan,
@@ -61,6 +62,8 @@ export interface BillingRow {
    * of that charge ends the period (applyRefund).
    */
   period_reference?: string | null;
+  /** When that charge was recorded. */
+  period_recorded_at?: string | null;
   /** From public.tester_access (not a profile column), when the user has a row there. */
   tester?: TesterAccess | null;
 }
@@ -344,13 +347,24 @@ export function verifyPaystackSignature(
 
 /** Where billing state lives. Supabase in production, an in-memory fake in tests. */
 export interface BillingStore {
-  /** Records an event as processed. False when it already was. */
-  claimEvent(key: string, type: string): Promise<boolean>;
+  /**
+   * Takes an event on. False when it was applied already; "busy" when
+   * another request has it and hasn't finished (one that stopped part way
+   * loses it after a while). Whoever takes it finishes it (updateRow's
+   * `finish`, or finishEvents) or releases it.
+   */
+  claimEvent(key: string, type: string): Promise<boolean | "busy">;
+  /** Marks events as dealt with when nothing on the account changes. */
+  finishEvents?(keys: string[]): Promise<void>;
   /** Undoes a claim after a failure so Paystack's retry is processed. */
   releaseEvent(key: string): Promise<void>;
   getRow(userId: string): Promise<BillingRow | null>;
   findUserId(by: { customerCode?: string; subscriptionCode?: string }): Promise<string | null>;
-  updateRow(userId: string, patch: BillingPatch): Promise<void>;
+  /**
+   * Saves a change and marks the events it comes from as applied, together.
+   * Throws, changing nothing, when the row is no longer as `seen` says.
+   */
+  updateRow(userId: string, patch: BillingPatch, opts?: { finish?: string[]; seen?: BillingRow }): Promise<void>;
   /**
    * Keeps a subscription start whose subscription must not renew: a second
    * one paid while the first was live (for the owner to refund), or one
@@ -516,7 +530,12 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
     const plan = deps.planForCode(planCodeOf(tx));
     if (!plan) return { status: "ignored", reason: "no known plan" };
     if (sold && sold.plan !== plan) return { status: "ignored", reason: "plan mismatch" };
-    if (!(amount >= toSubunit(PLANS[plan].priceMonthly))) return { status: "ignored", reason: "amount mismatch" };
+    // A renewal is charged at the price its subscription started on, which
+    // may be lower than today's.
+    if (!(amount >= toSubunit(sold ? PLANS[plan].priceMonthly : LOWEST_MONTHLY_PRICE[plan]))) {
+      console.error(`Billing: a paid ${plan} charge wasn't applied: ${tx.reference} is for ${amount} cents, under the price.`);
+      return { status: "ignored", reason: "amount mismatch" };
+    }
     kind = { mode: "subscription", plan };
   }
 
@@ -526,7 +545,9 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
   if (!userId) return { status: "ignored", reason: "unknown customer" };
 
   const key = `charge:${tx.reference}`;
-  if (!(await deps.store.claimEvent(key, "charge.success"))) return { status: "duplicate", key };
+  const claim = await deps.store.claimEvent(key, "charge.success");
+  if (claim === "busy") return { status: "retry", reason: BUSY };
+  if (!claim) return { status: "duplicate", key };
   let startKey: string | null = null;
   let startClaimed = false;
   try {
@@ -545,13 +566,22 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
       : null;
     // Only a claim this call made is given up if it fails below: the
     // other charge's claim is what keeps this one from starting beside it.
-    startClaimed = sold?.mode === "subscription" && !hasLiveSubscription(row, now) && (await deps.store.claimEvent(startKey!, "subscription.start"));
+    if (sold?.mode === "subscription" && !hasLiveSubscription(row, now)) {
+      const start = await deps.store.claimEvent(startKey!, "subscription.start");
+      if (start === "busy") {
+        // Whether this one is the second depends on how the other ends.
+        await deps.store.releaseEvent(key);
+        return { status: "retry", reason: BUSY };
+      }
+      startClaimed = start;
+    }
     if (sold?.mode === "subscription" && !startClaimed) {
       await deps.store.recordDuplicateStart?.({ reference: tx.reference, userId, plan: kind.plan, card: cardOf(tx), amount, reason: "second" });
       console.error(
         `Billing: a second ${kind.plan} subscription was paid while one is live (account ${userId}). ` +
           `Its charge ${tx.reference} wasn't applied: refund it in Paystack. Its subscription is stopped when Paystack creates it.`
       );
+      await deps.store.finishEvents?.([key]);
       return { status: "ignored", reason: DUPLICATE_START };
     }
     // A renewal is for the subscription the row already holds, on its plan.
@@ -599,10 +629,14 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
       // an older, ended one ran to.
       patch.current_period_end = firstCharge ? end : later(row.current_period_end, end);
       // The charge that paid this period: a first charge, or a renewal that
-      // moves the period on by more than a week. A second charge the same
+      // moves the period on by more than a week, or was paid more than a
+      // week after the charge recorded (its invoice.update can come first,
+      // and has then moved the period already). A second charge the same
       // month (charged twice) leaves the one that paid it.
+      const week = 7 * 24 * 60 * 60 * 1000;
       const moved = time(patch.current_period_end) - time(row.current_period_end);
-      if (firstCharge || Number.isNaN(moved) || moved > 7 * 24 * 60 * 60 * 1000) patch.period_reference = tx.reference;
+      const since = paidAt.getTime() - time(row.period_recorded_at);
+      if (firstCharge || Number.isNaN(moved) || moved > week || since > week) patch.period_reference = tx.reference;
       const st = row.subscription_status;
       if (firstCharge || st === null || st === "active" || st === "attention") {
         patch.subscription_status = "active";
@@ -615,7 +649,7 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
         patch.paystack_email_token = null;
       }
     }
-    await deps.store.updateRow(userId, patch);
+    await deps.store.updateRow(userId, patch, { finish: startClaimed ? [key, startKey!] : [key], seen: row });
     return { status: "applied", userId, key };
   } catch (err) {
     await deps.store.releaseEvent(key);
@@ -626,6 +660,9 @@ export async function applyCharge(tx: Json, deps: EventDeps): Promise<EventResul
 
 /** How long a kept start waits for its subscription.create: Paystack retries a webhook for about 72 hours. */
 export const KEPT_START_WINDOW_MS = 72 * 60 * 60 * 1000;
+
+/** Another request is applying the same event: ask again. */
+const BUSY = "being applied by another request";
 
 /** applyCharge's reason for a second subscription's first charge, kept for a refund. */
 export const DUPLICATE_START = "second subscription: kept for a refund";
@@ -646,6 +683,7 @@ export async function confirmCharge(
 ): Promise<{ status: "success"; plan: PlanId } | { status: "pending" } | { status: "ignored"; reason: string }> {
   const result = await applyCharge(tx, deps);
   if (result.status === "ignored") return result;
+  if (result.status === "retry") return { status: "pending" };
   // The webhook kept it as a second subscription's start: not "Payment received".
   if (result.status === "duplicate" && typeof tx.reference === "string" && (await deps.store.isDuplicateStart?.(tx.reference))) {
     return { status: "ignored", reason: DUPLICATE_START };
@@ -762,7 +800,9 @@ export async function handlePaystackEvent(
   if (!userId) return create ? { status: "retry", reason: "no first charge yet" } : { status: "ignored", reason: "unknown customer" };
 
   const key = `${type}:${sha256(rawBody)}`;
-  if (!(await deps.store.claimEvent(key, type))) return { status: "duplicate", key };
+  const claim = await deps.store.claimEvent(key, type);
+  if (claim === "busy") return { status: "retry", reason: BUSY };
+  if (!claim) return { status: "duplicate", key };
   try {
     const row = await deps.store.getRow(userId);
     if (!row) throw new Error(`No profile for ${userId}`);
@@ -791,7 +831,7 @@ export async function handlePaystackEvent(
       await deps.store.releaseEvent(key);
       return { status: "ignored", reason: "nothing to change" };
     }
-    await deps.store.updateRow(userId, p);
+    await deps.store.updateRow(userId, p, { finish: [key], seen: row });
     return { status: "applied", userId, key };
   } catch (err) {
     await deps.store.releaseEvent(key);
@@ -809,6 +849,7 @@ async function stopSecondSubscription(data: Json, code: string, reference: strin
   try {
     await deps.paystack.disableSubscription(code, token);
     await deps.store.resolveDuplicateStart?.(reference, code);
+    await deps.store.finishEvents?.([key]);
   } catch (err) {
     await deps.store.releaseEvent(key);
     throw err;
@@ -871,11 +912,21 @@ export async function applyRefund(data: Json, deps: EventDeps): Promise<EventRes
   if (await deps.store.isDuplicateStart?.(reference)) return { status: "ignored", reason: "second subscription refunded: access unchanged" };
 
   const key = `refund:${reference}`;
-  if (!(await deps.store.claimEvent(key, "refund.processed"))) return { status: "duplicate", key };
+  const claim = await deps.store.claimEvent(key, "refund.processed");
+  if (claim === "busy") return { status: "retry", reason: BUSY };
+  if (!claim) return { status: "duplicate", key };
+  const chargeKey = `charge:${reference}`;
+  let chargeClaimed = false;
   try {
     // Refunded before its charge was applied (that webhook still on its
     // way): taking the charge's key means it never will be.
-    if (await deps.store.claimEvent(`charge:${reference}`, "charge.success")) {
+    const charge = await deps.store.claimEvent(chargeKey, "charge.success");
+    if (charge === "busy") {
+      await deps.store.releaseEvent(key);
+      return { status: "retry", reason: BUSY };
+    }
+    chargeClaimed = charge;
+    if (chargeClaimed) {
       // A subscription's first charge: its subscription, created later, is stopped.
       if (sold?.mode === "subscription") {
         await deps.store.recordDuplicateStart?.({ reference, userId, plan: sold.plan, card: cardOf(tx), amount: paid, reason: "refunded" });
@@ -884,6 +935,7 @@ export async function applyRefund(data: Json, deps: EventDeps): Promise<EventRes
           await deps.store.updateRow(userId, { paystack_customer_code: customerCode });
         }
       }
+      await deps.store.finishEvents?.([key, chargeKey]);
       return { status: "ignored", reason: "refunded before it was applied: it won't be" };
     }
     const row = await deps.store.getRow(userId);
@@ -917,13 +969,16 @@ export async function applyRefund(data: Json, deps: EventDeps): Promise<EventRes
     }
     if (!patch) {
       console.info("paystack refund: not the charge paying for what the account has now, access unchanged; change it by hand if you mean to", reference);
+      await deps.store.finishEvents?.([key]);
       return { status: "ignored", reason: "refund of another charge: access unchanged" };
     }
     if (stop) await deps.paystack.disableSubscription(stop.code, stop.token);
-    await deps.store.updateRow(userId, patch);
+    await deps.store.updateRow(userId, patch, { finish: [key], seen: row });
     return { status: "applied", userId, key };
   } catch (err) {
     await deps.store.releaseEvent(key);
+    // Kept, it would make the retry take the charge for one applied before.
+    if (chargeClaimed) await deps.store.releaseEvent(chargeKey);
     throw err;
   }
 }

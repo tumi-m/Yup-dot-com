@@ -54,6 +54,13 @@ export const PLAN_LIST: PlanFeature[] = [PLANS.free, PLANS.pro, PLANS.team];
 export type PaidPlanId = Exclude<PlanId, "free">;
 export const PAID_PLANS: PaidPlanId[] = ["pro", "team"];
 
+/**
+ * The lowest monthly price each plan has ever been sold at. Subscriptions
+ * keep renewing at the price they started on, so leave these as they are
+ * when prices go up; lower one only with its plan's price.
+ */
+export const LOWEST_MONTHLY_PRICE: Record<PaidPlanId, number> = { pro: 49, team: 199 };
+
 export function isPaidPlan(plan: unknown): plan is PaidPlanId {
   return plan === "pro" || plan === "team";
 }
