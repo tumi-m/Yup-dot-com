@@ -2,6 +2,7 @@ import { UrlSource } from "mediabunny";
 import { audioOnlyMp4, NoAudioError } from "@/lib/audio-only";
 import { openToken, signingSecret } from "@/lib/media-server";
 import { claimGrantRequest, grantRef, refundBrokenFirstServe, refundUnserved, startServing, wasRefunded } from "@/lib/media-refund";
+import { answerWithin, passThrough } from "@/lib/stall";
 import { claimMediaFile, MEDIA_FILE_MESSAGE, usageStore } from "@/lib/usage";
 import { FETCH_UA, grantHeaders, isAllowedMediaUrl, isDirectPlatform, type DirectPlatform } from "@/lib/social/direct";
 
@@ -18,7 +19,7 @@ export const maxDuration = 300;
  * open proxy. The token may carry the Cookie/Referer the CDN asked for; it is
  * encrypted, so the visitor can't skip this route and its bookkeeping.
  *
- * When X refuses the file or the stream breaks before the grant ever sent a
+ * When X refuses the file, goes quiet, or the stream breaks before the grant ever sent a
  * file (by this request or another), the download is given back to the
  * visitor's daily allowance (once per grant), and the grant is dead. Once a
  * grant has sent a file, later failures are not refunded, and a failed Range
@@ -34,6 +35,12 @@ export const maxDuration = 300;
  * Redirects are followed by hand, and only to allowed hosts.
  */
 const MAX_REDIRECTS = 3;
+/** The longest a video CDN may take to start answering, and to send nothing in the middle of a file. */
+const ANSWER_MS = 20_000;
+const IDLE_MS = 30_000;
+/** Making an audio file stops here, with time left to give the download back before maxDuration. */
+const AUDIO_MS = 240_000;
+
 function allowed(url: string, platform: DirectPlatform): boolean {
   if (isAllowedMediaUrl(url, platform)) return true;
   // Local test servers, never in production.
@@ -53,7 +60,10 @@ function attachment(name: string) {
 /** fetch() that follows redirects only to allowed hosts; null when one leads elsewhere or too far. */
 async function fetchAllowed(url: string, init: RequestInit, platform: DirectPlatform): Promise<Response | null> {
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const res = await fetch(url, { ...init, cache: "no-store", redirect: "manual" });
+    const from = url;
+    const res = await answerWithin(ANSWER_MS, init.signal ?? undefined, (signal) =>
+      fetch(from, { ...init, signal, cache: "no-store", redirect: "manual" })
+    );
     const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
     if (!location) return res;
     await res.body?.cancel();
@@ -121,7 +131,7 @@ async function handle(request: Request, method: "GET" | "HEAD") {
     });
     let audio: Uint8Array;
     try {
-      audio = await audioOnlyMp4(source, request.signal);
+      audio = await audioOnlyMp4(source, AbortSignal.any([request.signal, AbortSignal.timeout(AUDIO_MS)]));
     } catch (err) {
       if (!request.signal.aborted) await giveBack();
       if (failed) {
@@ -193,34 +203,13 @@ async function handle(request: Request, method: "GET" | "HEAD") {
     const v = upstream.headers.get(h);
     if (v) out.set(h, v);
   }
-  return new Response(method === "HEAD" ? null : refundOnBreak(upstream.body, request.signal, giveBack), {
+  // If the site breaks off the first send (not the visitor), it is given back.
+  const body = method === "HEAD" || !upstream.body
+    ? null
+    : passThrough(upstream.body, { idleMs: IDLE_MS, visitor: request.signal, onBreak: () => giveBack(true) });
+  return new Response(body, {
     status: upstream.status,
     headers: out,
-  });
-}
-
-/** Passes the file through; if X breaks off the first send (not the visitor), refunds. */
-function refundOnBreak(
-  body: ReadableStream<Uint8Array> | null,
-  visitor: AbortSignal,
-  giveBack: (streamBroke: boolean) => Promise<boolean>
-) {
-  if (!body) return null;
-  const reader = body.getReader();
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const { done, value } = await reader.read();
-        if (done) controller.close();
-        else controller.enqueue(value);
-      } catch (err) {
-        if (!visitor.aborted) await giveBack(true);
-        controller.error(err);
-      }
-    },
-    cancel(reason) {
-      return reader.cancel(reason);
-    },
   });
 }
 

@@ -588,6 +588,41 @@ class Service:
             self._launching = None
 
     async def _launch(self):
+        """Opens Chromium. Playwright drives it through a process of its own;
+        if that one died, nothing starts through it again, so it is replaced
+        and the launch tried once more."""
+        old = self.pw
+        try:
+            return await self._launch_once()
+        except Exception as e:  # noqa: BLE001
+            if old is None or self.pw is not old:
+                raise
+            print(f"render: Chromium didn't start ({type(e).__name__}); starting Playwright again.", flush=True)
+            await self._drop_driver()
+            return await self._launch_once()
+
+    async def _drop_driver(self):
+        old, self.pw, self.browser = self.pw, None, None
+        if old:
+            try:
+                await asyncio.wait_for(old.stop(), 5)
+            except Exception:  # noqa: BLE001 — it is gone already
+                pass
+
+    async def _context(self, **options):
+        """A new browser context. A browser that turns out to be gone is
+        opened again once: with it went every other job it had."""
+        browser = await self._ensure_browser()
+        try:
+            return await browser.new_context(**options)
+        except Exception as e:  # noqa: BLE001
+            if "closed" not in str(e).lower():
+                raise
+            if self.browser is browser:
+                self.browser = None
+            return await (await self._ensure_browser()).new_context(**options)
+
+    async def _launch_once(self):
         from playwright.async_api import async_playwright
 
         if not self.pw:
@@ -769,7 +804,7 @@ class Service:
 
     async def _render(self, job: dict, grant: dict, html: str | None):
         try:
-            browser = await self._ensure_browser()
+            await self._ensure_browser()
         except Exception:  # noqa: BLE001
             raise RenderError("Saving web pages isn't working on this server right now. Try again later.", refundable=True)
         options = grant.get("o") if isinstance(grant.get("o"), dict) else {}
@@ -779,7 +814,7 @@ class Service:
         job["guard"] = guard
         context = None
         try:
-            context = await browser.new_context(
+            context = await self._context(
                 proxy={"server": f"socks5://127.0.0.1:{guard.port}"},
                 accept_downloads=False,
                 service_workers="block",

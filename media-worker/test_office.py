@@ -694,6 +694,53 @@ class Links(Files):
         office.inspect(self.write("own.xls", cfb({"Workbook": own})), "xls")
 
 
+class Hostile(Files):
+    """Small files built to use up the worker's memory or time while they are checked."""
+
+    def looped_doc(self) -> bytes:
+        # DIFAT sectors that point to themselves, listing one table sector over and over.
+        ss = 4096
+        h = bytearray(512)
+        h[:8] = office.OLE_MAGIC
+        struct.pack_into("<HH", h, 30, 12, 6)
+        struct.pack_into("<II", h, 44, 0x7FFFFFFF, 1)
+        struct.pack_into("<IIIII", h, 56, 4096, 0xFFFFFFFE, 0, 2, 10000)
+        struct.pack_into("<109I", h, 76, *([0] * 109))
+        return bytes(h) + b"\0" * (ss - 512) + b"\xff" * ss + b"\0" * ss + struct.pack("<1024I", *([0] * 1023 + [2])) + b"\0" * ss
+
+    def test_looped_tables(self):
+        started = time.monotonic()
+        self.assertEqual(self.refused(self.looped_doc(), "doc").code, "damaged")
+        self.assertLess(time.monotonic() - started, 2)
+
+    def test_repeated_fields(self):
+        started = time.monotonic()
+        self.assertEqual(self.refused(b"{\\rtf1" + b"\\fldinst " * 8000 + b"}", "rtf").code, "damaged")
+        self.assertLess(time.monotonic() - started, 8)
+
+    def test_fields_without_a_brace_nearby(self):
+        code = b"{\\rtf1 {\\*" + b" " * 5000 + b"\\fldinst INCLUDEPICTURE \"http://x/a.png\"}}"
+        self.assertIn("INCLUDEPICTURE", self.refused(code, "rtf").message)
+
+    def test_apart_says_the_same(self):
+        for ext in ("docx", "xlsx", "csv", "rtf"):
+            with self.subTest(ext=ext):
+                self.assertEqual(office.inspect_apart(self.paths[ext], ext), office.inspect(self.paths[ext], ext))
+        path = self.write("really-word.xlsx", self.files["docx"])
+        with self.assertRaises(office.Refused) as apart:
+            office.inspect_apart(path, "xlsx")
+        self.assertEqual(apart.exception.message, "This is a Word file, not an Excel file. Use Word to PDF.")
+
+    def test_reader_killed(self):
+        seconds, office.INSPECT_SECONDS = office.INSPECT_SECONDS, 0.001
+        try:
+            with self.assertRaises(office.Refused) as caught:
+                office.inspect_apart(self.paths["docx"], "docx")
+        finally:
+            office.INSPECT_SECONDS = seconds
+        self.assertEqual(caught.exception.code, "damaged")
+
+
 class Tokens(unittest.TestCase):
     def test_round_trip_and_limits(self):
         payload, reason = office.verify(sign(grant("docx", 10)))

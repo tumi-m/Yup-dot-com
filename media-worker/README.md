@@ -101,7 +101,9 @@ request after a sleep times out.
 
 ## Word and Excel to PDF
 
-Word to PDF and Excel to PDF run headless LibreOffice here (`office.py`). They
+Word to PDF and Excel to PDF run headless LibreOffice here (`office.py`). Each
+upload is first checked in a process of its own (1 GB, 25 s), so a file built
+to exhaust the reader is refused as damaged and other jobs go on. They
 are the only tools on the site that upload the visitor's file, and both pages
 say so.
 

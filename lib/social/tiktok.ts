@@ -68,6 +68,16 @@ export function tiktokIdsFrom(raw: string): { user: string | null; id: string } 
 
 type Json = Record<string, any>;
 
+/** The most one lookup may take, short link, page and proof-of-work page together: the routes stop at 30 s. */
+const BUDGET_MS = 20_000;
+
+/** A request's own limit, or what is left of the lookup's if that is less. */
+function within(ms: number, deadline: number): AbortSignal {
+  const left = deadline - Date.now();
+  if (left <= 0) throw new DirectResolveError("unreachable");
+  return AbortSignal.timeout(Math.min(ms, left));
+}
+
 class CookieJar {
   private jar = new Map<string, string>();
   take(res: Response) {
@@ -228,13 +238,13 @@ export function parseTikTokItem(id: string, item: Json, pageUrl: string, cookie:
   };
 }
 
-async function getPage(url: string, jar: CookieJar, fetcher: Fetcher): Promise<{ html: string; finalUrl: string }> {
+async function getPage(url: string, jar: CookieJar, fetcher: Fetcher, deadline: number): Promise<{ html: string; finalUrl: string }> {
   let current = url;
   for (let hop = 0; hop < 4; hop++) {
     const res = await fetcher(current, {
       headers: { ...PAGE_HEADERS, ...(jar.header() ? { Cookie: jar.header() } : {}) },
       redirect: "manual",
-      signal: AbortSignal.timeout(12_000),
+      signal: within(12_000, deadline),
       cache: "no-store",
     });
     jar.take(res);
@@ -256,7 +266,11 @@ async function getPage(url: string, jar: CookieJar, fetcher: Fetcher): Promise<{
 }
 
 /** Follows a vm/vt/t short link to the post, checking every hop stays on TikTok. */
-export async function expandTikTokShortUrl(short: string, fetcher: Fetcher = fetch): Promise<{ user: string | null; id: string }> {
+export async function expandTikTokShortUrl(
+  short: string,
+  fetcher: Fetcher = fetch,
+  deadline: number = Date.now() + BUDGET_MS
+): Promise<{ user: string | null; id: string }> {
   let current = short;
   for (let hop = 0; hop < 4; hop++) {
     const res = await fetcher(current, {
@@ -264,7 +278,7 @@ export async function expandTikTokShortUrl(short: string, fetcher: Fetcher = fet
       // TikTok sends crawlers straight to the canonical post.
       headers: { "User-Agent": "facebookexternalhit/1.1" },
       redirect: "manual",
-      signal: AbortSignal.timeout(8_000),
+      signal: within(8_000, deadline),
       cache: "no-store",
     });
     const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
@@ -284,19 +298,20 @@ async function loadTikTokItem(
   fetcher: Fetcher
 ): Promise<{ id: string; item: Json; pageUrl: string; cookie: string }> {
   let { id, user } = ref;
+  const deadline = Date.now() + BUDGET_MS;
   try {
-    if (ref.short) ({ id, user } = await expandTikTokShortUrl(ref.short, fetcher));
+    if (ref.short) ({ id, user } = await expandTikTokShortUrl(ref.short, fetcher, deadline));
     if (!/^\d{8,25}$/.test(id)) throw new DirectResolveError("not-found");
     const pageUrl = `https://www.tiktok.com/@${user || "_"}/${ref.photo && !ref.short ? "photo" : "video"}/${id}`;
     const jar = new CookieJar();
-    let { html } = await getPage(pageUrl, jar, fetcher);
+    let { html } = await getPage(pageUrl, jar, fetcher, deadline);
     let data = universalData(html);
     if (!data) {
       const solved = solveChallenge(html);
       if (!solved) throw new DirectResolveError("blocked");
       jar.set(solved.name, solved.value);
       if (solved.extra) jar.set(solved.extra[0], solved.extra[1]);
-      ({ html } = await getPage(pageUrl, jar, fetcher));
+      ({ html } = await getPage(pageUrl, jar, fetcher, deadline));
       // The challenge cookies are single-use.
       jar.delete(solved.name);
       if (solved.extra) jar.delete(solved.extra[0]);

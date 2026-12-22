@@ -272,7 +272,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
       // A turn counts once its answer starts: one that never arrives is refunded.
       const left = res.headers.get("x-ai-remaining");
       const read = res.headers.get("x-ai-pages");
-      setPagesRead(read && `read page${/[-, ]/.test(read) ? "s" : ""} ${read.replace(/-/g, "–")}`);
+      setPagesRead(read && `read page${/[-, ]/.test(read) ? "s" : ""} ${read.replace(/-/g, "\u2060–\u2060")}`);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";

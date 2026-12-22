@@ -23,6 +23,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -501,6 +502,69 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(g.over, "bytes")
         self.assertLess(len(answer), 3 * 1024 * 1024)
+
+
+class DriverTests(unittest.TestCase):
+    """Playwright's own process dies: a stand-in, so it runs without Chromium."""
+
+    def test_started_again(self):
+        state = {"starts": 0, "dead": set()}
+
+        class Browser:
+            version = "1.2"
+
+            def __init__(self, n):
+                self.n = n
+
+            def is_connected(self):
+                return self.n not in state["dead"]
+
+            async def new_context(self, **options):
+                if self.n in state["dead"]:
+                    raise RuntimeError("Target page, context or browser has been closed")
+                return ("context", self.n)
+
+        class Driver:
+            def __init__(self, n):
+                self.n, self.chromium = n, self
+
+            async def launch(self, **options):
+                if self.n in state["dead"]:
+                    raise RuntimeError("Connection closed while reading from the driver")
+                return Browser(self.n)
+
+            async def stop(self):
+                raise RuntimeError("gone")
+
+        class Starter:
+            async def start(self):
+                state["starts"] += 1
+                return Driver(state["starts"])
+
+        fake = types.ModuleType("playwright.async_api")
+        fake.async_playwright = Starter
+        parent = types.ModuleType("playwright")
+        parent.async_api = fake
+        saved = {k: sys.modules.get(k) for k in ("playwright", "playwright.async_api")}
+        sys.modules.update({"playwright": parent, "playwright.async_api": fake})
+
+        async def run():
+            service = render.Service()
+            service.loop = asyncio.get_running_loop()
+            first = await service._context()
+            state["dead"].add(1)
+            second = await service._context()
+            return first, second, await service._context()
+
+        try:
+            self.assertEqual(asyncio.run(run()), (("context", 1), ("context", 2), ("context", 2)))
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
+        self.assertEqual(state["starts"], 2)
 
 
 class BrowserTests(unittest.TestCase):

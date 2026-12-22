@@ -9,6 +9,7 @@
  */
 import { z } from "zod";
 import { limitsFor, type Tier } from "./limits";
+import { answerWithin, passThrough, StalledError } from "./stall";
 
 export type SlidesFormat = "pdf" | "pptx";
 
@@ -163,6 +164,12 @@ function fetchFailure(err: unknown): SlidesFailure {
   return codes.some((c) => typeof c === "string" && NO_ANSWER_CODES.has(c)) ? "unreachable" : "bad-answer";
 }
 
+/**
+ * How long Google may take to start sending a deck (it makes a big one
+ * first, which takes a while), and to send nothing in the middle of it.
+ */
+export const SLIDES_WAIT = { answerMs: 120_000, idleMs: 45_000 };
+
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface SlidesFile {
@@ -194,17 +201,21 @@ export async function fetchSlidesExport(
   for (let hop = 0; ; hop++) {
     let res: Response;
     try {
-      res = await fetcher(url, {
-        redirect: "manual",
-        signal,
-        cache: "no-store",
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; PDFWizard/1.0)",
-          Accept: `${SLIDES_MIME[format]}, */*;q=0.1`,
-          "Accept-Encoding": "identity",
-        },
-      });
+      const from = url;
+      res = await answerWithin(SLIDES_WAIT.answerMs, signal, (within) =>
+        fetcher(from, {
+          redirect: "manual",
+          signal: within,
+          cache: "no-store",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; PDFWizard/1.0)",
+            Accept: `${SLIDES_MIME[format]}, */*;q=0.1`,
+            "Accept-Encoding": "identity",
+          },
+        })
+      );
     } catch (err) {
+      if (err instanceof StalledError) throw new SlidesError("unreachable", err.message);
       const code = (err as { cause?: { code?: unknown } } | null)?.cause?.code;
       throw new SlidesError(fetchFailure(err), typeof code === "string" ? code : err instanceof Error ? err.name : undefined);
     }
@@ -387,6 +398,12 @@ export async function handleSlidesExport(request: Request, deps: SlidesExportDep
     );
   }
 
+  /** For a failure on Google's side: given back a day's allowance of times, not at 10 a minute all day. */
+  const googleFailed = async () => {
+    const refundsLeft = await Promise.resolve(deps.consumeDaily(subject, REFUND_BUCKET, limit)).catch(() => -1);
+    if (refundsLeft >= 0) await giveBack();
+  };
+
   let file: SlidesFile;
   try {
     file = await fetchSlidesExport(id, format, deps.fetcher ?? fetch, request.signal);
@@ -397,13 +414,8 @@ export async function handleSlidesExport(request: Request, deps: SlidesExportDep
     if (LOGGED.includes(kind) && !request.signal.aborted) {
       console.warn(`slides export: ${kind}${err instanceof SlidesError && err.detail ? ` (${err.detail})` : ""}`);
     }
-    // A visitor who cancelled gets nothing back: that was their doing. A deck
-    // Google keeps failing on is given back a day's allowance of times, not
-    // at 10 a minute all day.
-    if (REFUNDED.includes(kind) && !request.signal.aborted) {
-      const refundsLeft = await Promise.resolve(deps.consumeDaily(subject, REFUND_BUCKET, limit)).catch(() => -1);
-      if (refundsLeft >= 0) await giveBack();
-    }
+    // A visitor who cancelled gets nothing back: that was their doing.
+    if (REFUNDED.includes(kind) && !request.signal.aborted) await googleFailed();
     return fail(kind);
   }
 
@@ -415,5 +427,14 @@ export async function handleSlidesExport(request: Request, deps: SlidesExportDep
     "X-Imports-Remaining": String(remaining),
   });
   if (file.contentLength) headers.set("Content-Length", String(file.contentLength));
-  return new Response(file.body, { status: 200, headers });
+  // A deck Google breaks off part way is as good as none.
+  const body = passThrough(file.body, {
+    idleMs: SLIDES_WAIT.idleMs,
+    visitor: request.signal,
+    onBreak: async () => {
+      console.warn("slides export: broke off part way");
+      await googleFailed();
+    },
+  });
+  return new Response(body, { status: 200, headers });
 }

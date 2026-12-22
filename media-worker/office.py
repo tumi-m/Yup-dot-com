@@ -28,6 +28,7 @@ Standard library only. worker.py routes POST /convert/office here
 """
 
 import base64
+import contextlib
 import ctypes
 import hashlib
 import hmac
@@ -303,13 +304,21 @@ class Ole:
         self.mini_cutoff, self.minifat_start, n_minifat, difat_start, n_difat = struct.unpack_from("<IIIII", h, 56)
         self.max_sector = size // self.ss
         difat = [s for s in struct.unpack_from("<109I", h, 76) if s < self.max_sector]
-        seen = 0
-        while difat_start < self.max_sector and seen < n_difat and seen < 10_000:
+        seen = set()
+        while difat_start < self.max_sector and len(seen) < n_difat:
+            if difat_start in seen or len(difat) > self.max_sector:
+                raise ValueError("loop")
+            seen.add(difat_start)
             block = struct.unpack("<%dI" % (self.ss // 4), self.sector(difat_start))
             difat += [s for s in block[:-1] if s < self.max_sector]
-            difat_start, seen = block[-1], seen + 1
+            difat_start = block[-1]
+        # The table has an entry for each sector of the file, so a small file
+        # that lists more of it, or one part of it twice, is lying.
+        difat = difat[:n_fat]
+        if len(set(difat)) < len(difat):
+            raise ValueError("loop")
         self.fat = []
-        for s in difat[:n_fat]:
+        for s in difat:
             self.fat += struct.unpack("<%dI" % (self.ss // 4), self.sector(s))
         self.entries = self._entries()
         root = self.entries[0] if self.entries else None
@@ -734,53 +743,57 @@ def _unpack_all(zf, infos, ext: str, kind: str, container: str, budget: int, dep
     for info in infos:
         if info.is_dir():
             continue
-        scan = _scanner(info.filename, kind, container) if depth == 0 else None
-        # Read to the real end of the data, whatever size the header gives
-        # (the size only decides when the checksum is checked).
-        probe = zipfile.ZipInfo(info.filename, info.date_time)
-        for attr in ("compress_type", "compress_size", "CRC", "flag_bits", "header_offset", "extra", "orig_filename"):
-            setattr(probe, attr, getattr(info, attr))
-        probe.file_size = 1 << 62
-        nested = bytearray() if depth < 1 else None
-        try:
-            with zf.open(probe) as f:
-                while True:
-                    chunk = f.read(MB)
-                    if not chunk:
-                        break
-                    total += len(chunk)
-                    if total > budget:
-                        raise bomb()
-                    if scan:
-                        scan.feed(chunk)
-                    if nested is not None and (nested or chunk.startswith(ZIP_MAGIC)):
-                        nested += chunk
-            if scan:
-                scan.feed(b"", True)
-                cells += scan.cells
-                if kind == "sheet" and cells > MAX_CELLS:
-                    raise too_many_cells(cells)
-        except (zipfile.BadZipFile, OSError, EOFError, ValueError, NotImplementedError, RuntimeError):
-            raise damaged(ext)
-        except Exception as e:  # noqa: BLE001 — expat's errors: XML LibreOffice wouldn't read either
-            if isinstance(e, Refused):
-                raise
-            raise damaged(ext)
-        if nested:
+        with contextlib.ExitStack() as held:
+            scan = _scanner(info.filename, kind, container) if depth == 0 else None
+            # Read to the real end of the data, whatever size the header gives
+            # (the size only decides when the checksum is checked).
+            probe = zipfile.ZipInfo(info.filename, info.date_time)
+            for attr in ("compress_type", "compress_size", "CRC", "flag_bits", "header_offset", "extra", "orig_filename"):
+                setattr(probe, attr, getattr(info, attr))
+            probe.file_size = 1 << 62
+            nested = None
             try:
-                inner = zipfile.ZipFile(io.BytesIO(bytes(nested)))
-            except zipfile.BadZipFile:
-                continue
-            with inner:
-                parts = inner.infolist()
-                if len(parts) > MAX_ENTRIES:
-                    raise bomb()
+                with zf.open(probe) as f:
+                    while True:
+                        chunk = f.read(MB)
+                        if not chunk:
+                            break
+                        total += len(chunk)
+                        if total > budget:
+                            raise bomb()
+                        if scan:
+                            scan.feed(chunk)
+                        if nested is None and depth < 1 and chunk.startswith(ZIP_MAGIC):
+                            # On disk past a few MB: it may be nearly the whole budget.
+                            nested = held.enter_context(tempfile.SpooledTemporaryFile(max_size=8 * MB))
+                        if nested is not None:
+                            nested.write(chunk)
+                if scan:
+                    scan.feed(b"", True)
+                    cells += scan.cells
+                    if kind == "sheet" and cells > MAX_CELLS:
+                        raise too_many_cells(cells)
+            except (zipfile.BadZipFile, OSError, EOFError, ValueError, NotImplementedError, RuntimeError):
+                raise damaged(ext)
+            except Exception as e:  # noqa: BLE001 — expat's errors: XML LibreOffice wouldn't read either
+                if isinstance(e, Refused):
+                    raise
+                raise damaged(ext)
+            if nested is not None:
                 try:
-                    total += _unpack_all(inner, parts, ext, "embedded", "zip", budget - total, depth + 1)[0]
-                except Refused as e:
-                    # A damaged embedded file is LibreOffice's to skip; a bomb isn't.
-                    if e.code == "zip-bomb":
-                        raise
+                    inner = zipfile.ZipFile(nested)
+                except zipfile.BadZipFile:
+                    continue
+                with inner:
+                    parts = inner.infolist()
+                    if len(parts) > MAX_ENTRIES:
+                        raise bomb()
+                    try:
+                        total += _unpack_all(inner, parts, ext, "embedded", "zip", budget - total, depth + 1)[0]
+                    except Refused as e:
+                        # A damaged embedded file is LibreOffice's to skip; a bomb isn't.
+                        if e.code == "zip-bomb":
+                            raise
     return total, cells
 
 
@@ -799,11 +812,18 @@ def _rtf_text(segment: bytes) -> str:
     return text.replace("{", "").replace("}", "")
 
 
+# Bytes of field code read in one RTF file, nested ones counted again. Far
+# more than any document has; enough to stop one built to take for ever.
+MAX_RTF_FIELD_BYTES = 8 * MB
+
+
 def _rtf_fields(data: bytes) -> list:
-    codes = []
+    codes, read = [], 0
     for m in re.finditer(rb"\\fldinst", data):
-        start = data.rfind(b"{", 0, m.start())
-        depth, i, end = 0, max(start, 0), min(len(data), m.start() + 65536)
+        # From the brace the field opened with, just before it.
+        start = data.rfind(b"{", max(0, m.start() - 4096), m.start())
+        first = start if start >= 0 else m.start()
+        depth, i, end = 0, first, min(len(data), m.start() + 65536)
         while i < end:
             ch = data[i:i + 1]
             if ch == b"\\":
@@ -813,9 +833,12 @@ def _rtf_fields(data: bytes) -> list:
                 depth += 1
             elif ch == b"}":
                 depth -= 1
-                if depth == 0:
+                if depth <= 0:
                     break
             i += 1
+        read += i - first
+        if read > MAX_RTF_FIELD_BYTES:
+            raise damaged("rtf")
         codes.append(_rtf_text(data[m.end():i]))
     return codes
 
@@ -964,6 +987,44 @@ def inspect(path: str, ext: str) -> dict:
     else:
         info = inspect_csv(path, ext)
     return info
+
+
+# A file is taken apart in a process of its own, a few at a time: whatever it
+# was built to do to the reader, the worker and everyone's jobs go on.
+INSPECT_SECONDS = 25
+INSPECT_MEMORY = 1024 * MB
+_inspecting = threading.BoundedSemaphore(max(2, MAX_CONCURRENT))
+
+
+def inspect_apart(path: str, ext: str) -> dict:
+    """inspect(), in a child with its own memory and time. One that dies or
+    runs out of either was given a file nothing should open: damaged."""
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "TMPDIR", "LANG") or k.startswith("OFFICE_")}
+    with _inspecting:
+        try:
+            done = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), "--inspect", path, ext], env=env,
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=INSPECT_SECONDS)
+            out = json.loads(done.stdout)
+        except (subprocess.TimeoutExpired, ValueError) as e:
+            print(f"office: stopped reading a .{ext} upload that took too much ({type(e).__name__})", flush=True)
+            raise damaged(ext)
+    if "refused" in out:
+        raise Refused(*out["refused"])
+    return out["info"]
+
+
+def _inspect_main(path: str, ext: str) -> int:
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_AS, (INSPECT_MEMORY, INSPECT_MEMORY))
+    resource.setrlimit(resource.RLIMIT_CPU, (INSPECT_SECONDS, INSPECT_SECONDS + 2))
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    try:
+        out = {"info": inspect(path, ext)}
+    except Refused as e:
+        out = {"refused": [e.status, e.message, e.code]}
+    sys.stdout.write(json.dumps(out))
+    return 0
 
 
 def _ole_in_zip_clothing(path: str, ext: str, kind: str) -> dict:
@@ -1401,7 +1462,7 @@ def handle(handler, refs: dict, lock) -> None:
             record.update(status="error", error="Upload incomplete.")
             return
         try:
-            info = inspect(src, job["ext"])
+            info = inspect_apart(src, job["ext"])
         except Refused as e:
             return fail(e.status, e.message, e.code)
         # Waiting for a turn; a browser that leaves meanwhile gives up its place.
@@ -1678,6 +1739,9 @@ def _prepare_sheets(doc, options: dict, csv: bool) -> bool:
             style.ScaleToPagesY = 0
     return anything
 
+
+if __name__ == "__main__" and len(sys.argv) == 4 and sys.argv[1] == "--inspect":
+    sys.exit(_inspect_main(sys.argv[2], sys.argv[3]))
 
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--uno":
     sys.exit(_uno_main(sys.argv[2]))
