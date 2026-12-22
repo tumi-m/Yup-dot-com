@@ -121,7 +121,7 @@ export function NavShell({
         ref={headerRef}
         className={cn(
           dark && "on-night",
-          "sticky top-0 z-40 w-full border-b ",
+          "sticky top-0 z-40 w-full border-b transition-[background-color,border-color,box-shadow] duration-200",
           open
             ? "border-border bg-background"
             : scrolled
@@ -280,7 +280,7 @@ export function NavShell({
 /** Menu links start once the panel is mostly solid... */
 const LINKS_AFTER = DUR.fast / 2;
 /** The hills at the foot of the sky are paper: the header turns light as they reach it. */
-const SKY_ENDS = 78;
+const SKY_ENDS = 112;
 /** ...and leave before it starts to fade. */
 const LINK_EXIT = { opacity: 0, transition: { duration: DUR.tap, ease: EASE_IN } };
 

@@ -20,11 +20,11 @@ const vec2 PAGE = vec2(100., ${TALL}.);
 const float GLASS = .932, SAG = .17, GAP = .26;
 const vec3 LAMP = vec3(-.50, -.60, .62);
 
-vec4 page(vec2 at) {
+vec4 page(vec2 at, float turned) {
   vec2 uv = at / PAGE;
   vec2 d = min(at, PAGE - at);
   float in_ = clamp(min(d.x, d.y) / (pixel * 1.4) + .5, 0., 1.);
-  return vec4(mix(texture2D(from, uv).rgb, texture2D(to, uv).rgb, blend), in_);
+  return vec4(mix(texture2D(from, uv).rgb, texture2D(to, uv).rgb, turned), in_);
 }
 
 /* Where a ray through the glass at q (1 at the rim) meets the page. */
@@ -70,19 +70,15 @@ void main() {
       float top = .05 + up - (R - SAG);
       vec2 a = through(q, n, top, 1.496), b = through(q, n, top, 1.505), c = through(q, n, top, 1.516);
       float k = radius * GLASS;
-      vec4 A = page(centre + a * k), B = page(centre + b * k), C = page(centre + c * k);
+      /* A spell crosses the glass as one edge of light: the page before it, the page after it. */
+      float along = dot(q, normalize(vec2(.86, .5))), at_ = mix(-1.15, 1.15, blend);
+      float turned = smoothstep(aa * 1.5, -aa * 1.5, along - at_);
+      vec4 A = page(centre + a * k, turned), B = page(centre + b * k, turned), C = page(centre + c * k, turned);
       vec3 seen = vec3(A.r, B.g, C.b);
-      /* No simple lens is sharp to its rim: print there blurs and pales away, so
-         a word under the ring fades out instead of breaking into pieces. */
-      float loose = smoothstep(.87, .985, g);
-      if (loose > 0.) {
-        vec3 sum = seen;
-        for (int i = 0; i < 12; i++) {
-          float t = float(i) * 2.39996, far = sqrt((float(i) + .5) / 12.);
-          sum += page(centre + b * k + vec2(cos(t), sin(t)) * far * loose * 2.4).rgb;
-        }
-        seen = mix(mix(seen, sum / 13., smoothstep(0., .25, loose)), vec3(.985), loose * .7);
-      }
+      /* Out at the rim there is only clear glass, so no word is ever bent into scribble. */
+      seen = mix(seen, vec3(.985), smoothstep(.845, .945, g));
+      float beam = exp(-pow((along - at_) / .035, 2.)) + .35 * exp(-pow((along - at_) / .13, 2.));
+      seen = mix(seen, vec3(1., .88, .58), clamp(beam, 0., 1.) * step(.001, blend) * step(blend, .999));
       /* Glass takes a little light, more where it is steep, and has a trace of green at the rim. */
       seen *= mix(vec3(.985, .99, .99), vec3(.70, .78, .80), pow(g, 9.));
       seen *= 1. - .10 * smoothstep(.35, -1., dot(normalize(q + 1e-4), normalize(LAMP.xy)) * -g);

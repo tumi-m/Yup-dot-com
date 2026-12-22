@@ -28,9 +28,9 @@ const ROOM = 34;
 const SPELLS: { id: string; label: string; tool: string; name: string; base: Look; after: Look; at: [number, number] }[] = [
   { id: "excel", label: "Excel", tool: "pdf-to-excel", name: "PDF to Excel", base: "page", after: "excel", at: [65, 80] },
   { id: "sign", label: "Sign", tool: "sign-pdf", name: "Fill & Sign PDF", base: "page", after: "signed", at: [66, 102] },
-  { id: "redact", label: "Redact", tool: "redact-pdf", name: "Redact PDF", base: "page", after: "redacted", at: [34, 41] },
-  { id: "translate", label: "Translate", tool: "translate-pdf", name: "Translate PDF", base: "page", after: "french", at: [34, 71] },
-  { id: "scan", label: "Scan", tool: "scan-to-pdf", name: "Scan to PDF", base: "photo", after: "page", at: [34, 40] },
+  { id: "redact", label: "Redact", tool: "redact-pdf", name: "Redact PDF", base: "page", after: "redacted", at: [29, 42] },
+  { id: "translate", label: "Translate", tool: "translate-pdf", name: "Translate PDF", base: "page", after: "french", at: [29, 70] },
+  { id: "scan", label: "Scan", tool: "scan-to-pdf", name: "Scan to PDF", base: "photo", after: "page", at: [29, 42] },
 ];
 
 /** The invoice in HTML. */
@@ -287,7 +287,7 @@ export function SpellLens({ className }: { className?: string }) {
       return;
     }
     blend.jump(0);
-    const turn = animate(blend, 1, { duration: 0.45, ease: "easeInOut" });
+    const turn = animate(blend, 1, { duration: 0.5, ease: [0.4, 0, 0.3, 1], delay: 0.06 });
     // The signature writes itself once the lens has nearly arrived.
     const pen = signing
       ? animate(0, 1, {
@@ -347,7 +347,7 @@ export function SpellLens({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[22.5rem] min-[1800px]:max-w-[28rem]", className)}>
+    <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[22.5rem] [@media(min-width:1024px)_and_(max-height:820px)]:max-w-[19.5rem] min-[1800px]:max-w-[28rem]", className)}>
       <div className="relative">
         {/* The pile the invoice sits on. */}
         <motion.span aria-hidden className="pile absolute inset-0 rounded-[3px] bg-[#EDE7DA]" style={{ rotate: underA, y: pileY }} />
@@ -409,7 +409,7 @@ export function SpellLens({ className }: { className?: string }) {
 
         <div aria-hidden className="pointer-events-none absolute -left-[21%] -top-[27.5%] w-[48%] -rotate-[13deg]">
           {/* Dropped on as the page opens, then nudged by each spell (hat-physics.ts). */}
-          <div ref={hat} className="origin-[50%_88%] will-change-transform lg:motion-safe:invisible">
+          <div ref={hat} className="hat origin-[50%_88%] will-change-transform lg:motion-safe:invisible">
             <HatArt shadow />
           </div>
         </div>

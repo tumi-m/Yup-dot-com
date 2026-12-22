@@ -42,9 +42,9 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
       <LayoutGroup>
       {/* The sun sits behind the invoice: from the bottom on phones, where the
           journey above it changes height, and from the top beside it on wide screens. */}
-      <Dusk className="-z-10 md:max-xl:[--stretch:175px]" stars="h-9 lg:h-24" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem] min-[1800px]:top-[28.6rem] min-[1800px]:[--u:72rem]" />
+      <Dusk className="-z-10 md:max-xl:[--stretch:175px]" stars="h-9 lg:h-24" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem] [@media(min-width:1024px)_and_(max-height:820px)]:top-[21.4rem] min-[1800px]:top-[28.6rem] min-[1800px]:[--u:72rem]" />
       {/* items-start: the headline stays put while the journey changes height. */}
-      <div className="container relative grid grid-cols-1 items-start gap-24 pb-24 pt-14 short:pt-6 sm:gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-28 lg:pt-20">
+      <div className="container relative grid grid-cols-1 items-start gap-24 pb-24 pt-14 short:pt-6 sm:gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-28 lg:pt-20 [@media(min-width:1024px)_and_(max-height:820px)]:pt-12">
         <div className="min-w-0 text-center lg:pt-6 lg:text-left">
           {/* Under 390px the size follows the screen, so the first line stays
               one line and the longest rotating word still fits its mask. */}

@@ -95,8 +95,8 @@ const config: Config = {
         // Entrances. CSS rather than JS so server-rendered content paints
         // without waiting for hydration.
         rise: {
-          from: { opacity: "0", transform: "translateY(var(--rise, 18px))", filter: "blur(6px)" },
-          to: { opacity: "1", transform: "none", filter: "blur(0)" },
+          from: { opacity: "0", transform: "translateY(var(--rise, 18px))" },
+          to: { opacity: "1", transform: "none" },
         },
         // Titles settle upwards a little. Transform only and never clipped, so
         // the text is whole, painted and counted for LCP from the first frame.

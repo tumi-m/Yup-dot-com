@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 import { RESIZE_T, useAmbient } from "@/components/motion/primitives";
@@ -307,6 +307,15 @@ function Paint() {
   );
 }
 
+/** Folded down out of sight until the scene opens, then stands up `after` seconds, a little too far and back. */
+function Fold({ after, children }: { after: number; children: React.ReactNode }) {
+  return (
+    <div className="fold absolute inset-0" style={{ "--after": `${after}s` } as React.CSSProperties}>
+      {children}
+    </div>
+  );
+}
+
 function Sink({ by, children }: { by: number; children: React.ReactNode }) {
   return (
     <div className="hill-sink absolute inset-0" style={{ "--sink": `${by}px` } as React.CSSProperties}>
@@ -333,23 +342,35 @@ export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower
   low?: boolean;
   className?: string;
 }) {
-  // Shadows and lit edges come with the page: card that gained them later would seem to pop.
-  for (const name of ["far", "mid", "near", ...ROUNDS.map((_, i) => `round-${i}`).slice(near ? STILL : 0)]) {
-    preload(`/scenery/relief/${name}.webp`, { as: "image" });
-    preload(`/scenery/shadows/${name}.webp`, { as: "image" });
-  }
+  const names = ["far", "mid", "near", ...ROUNDS.map((_, i) => `round-${i}`).slice(near ? STILL : 0)];
+  const art = names.flatMap((n) => [`/scenery/relief/${n}.webp`, `/scenery/shadows/${n}.webp`]);
+  for (const src of art) preload(src, { as: "image" });
+  // The hills lie folded away until their shadows and lit edges are in, then
+  // stand up: card that gained them where it stood would seem to pop.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const show = () => !off && setOpen(true);
+    void Promise.all(art.map((src) => Object.assign(new Image(), { src }).decode().catch(() => null))).then(show);
+    const late = setTimeout(show, 1600);
+    return () => {
+      off = true;
+      clearTimeout(late);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const ref = useAmbient<HTMLDivElement>();
   const tilt = useTilt(ref);
   return (
-    <div ref={ref} aria-hidden className={cn("scenery scene pointer-events-none absolute inset-0 overflow-hidden card-stock bg-indigo-900", className)}>
+    <div ref={ref} aria-hidden data-open={open || undefined} className={cn("scenery scene pop-up pointer-events-none absolute inset-0 overflow-hidden card-stock bg-indigo-900", className)}>
       <Paint />
       <Rings className={sun} tilt={tilt} near={near} />
-      <Stars className={cn("bottom-auto top-[70px]", stars)} />
+      <Stars className={cn("bottom-auto top-[70px] overflow-visible", stars)} />
       {clouds && (
-        <div className={cn("absolute h-0 w-0 max-lg:hidden", sun)}>
+        <div className={cn("cloud-in absolute h-0 w-0 max-lg:hidden", sun)}>
           <Lift z={17} tilt={tilt}>
             <div className="cloud-drift [--drift:70s]">
-              <Cloud index={1} fill={PALETTE.coral[100]} className="left-[13.8rem] top-[-18.6rem] min-[1800px]:left-[20rem] min-[1800px]:top-[-21rem]" />
+              <Cloud index={1} fill={PALETTE.coral[100]} className="left-[13.8rem] top-[-18.6rem] [@media(max-height:820px)]:top-[-14.8rem] min-[1800px]:left-[20rem] min-[1800px]:top-[-21rem]" />
             </div>
             <div className="cloud-drift [--drift:95s]">
               <Cloud index={0} fill={PALETTE.indigo[200]} className="left-[-29rem] top-[-1.5rem] hidden min-[1400px]:max-[1799px]:block" />
@@ -363,16 +384,26 @@ export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower
       <motion.div {...GLIDE} className={cn("absolute inset-x-0 h-[420px]", low ? "-bottom-[150px]" : "bottom-0")}>
       <Sink by={56}>
         <Lift z={15} tilt={tilt}>
-          <Strip hill="far" fill="#5A6DDE" trees="#5061CE" light="night" />
+          <Fold after={0}>
+            <Strip hill="far" fill="#5A6DDE" trees="#5061CE" light="night" />
+          </Fold>
         </Lift>
         <Lift z={19} tilt={tilt}>
-          {tower && <Tower />}
-          <Strip hill="mid" fill="#3447B2" trees="#2D3EA2" light="night" />
+          {tower && (
+            <Fold after={0.34}>
+              <Tower />
+            </Fold>
+          )}
+          <Fold after={0.1}>
+            <Strip hill="mid" fill="#3447B2" trees="#2D3EA2" light="night" />
+          </Fold>
         </Lift>
       </Sink>
       {/* The nearest hill keeps the page's own pace, so the ones behind sink past it. */}
       <Lift z={24} tilt={tilt}>
-        <Strip hill="near" fill="#141C6B" trees="#101759" light="night" />
+        <Fold after={0.2}>
+          <Strip hill="near" fill="#141C6B" trees="#101759" light="night" />
+        </Fold>
       </Lift>
       {ground && <Strip hill="ground" fill={PALETTE.paper[50]} light="night" />}
       </motion.div>
