@@ -257,7 +257,7 @@ export function SpellLens({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[22.5rem]", className)}>
+    <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[22.5rem] min-[1800px]:max-w-[28rem]", className)}>
       <div className="relative">
         {/* The pile the invoice sits on. */}
         <span aria-hidden className="pile absolute inset-0 rotate-[4.6deg] rounded-[3px] bg-[#EDE7DA]" />

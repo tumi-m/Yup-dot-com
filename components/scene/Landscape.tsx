@@ -97,15 +97,13 @@ const ROUND_BOX = { x: -60, y: -60, w: 1120, h: 1120 };
 
 type Tilt = { x: MotionValue<number>; y: MotionValue<number> };
 
-/** Moves with the pointer by `z`, how high the sheet stands, and with `sway` also slowly by itself. */
-function Lift({ z, tilt, sway, children }: { z: number; tilt: Tilt; sway?: boolean; children: React.ReactNode }) {
+/** Moves with the pointer by `z`: how high the sheet stands. */
+function Lift({ z, tilt, children }: { z: number; tilt: Tilt; children: React.ReactNode }) {
   const x = useTransform(tilt.x, (v) => v * z);
   const y = useTransform(tilt.y, (v) => v * z * 0.6);
   return (
     <motion.div className="absolute inset-0" style={{ x, y }}>
-      <div className={cn("absolute inset-0", sway && "sway")} style={{ "--z": `${(z * 0.42).toFixed(2)}px` } as React.CSSProperties}>
-        {children}
-      </div>
+      {children}
     </motion.div>
   );
 }
@@ -218,17 +216,19 @@ function Ring({ i, className }: { i: number; className?: string }) {
 }
 
 /** The sun and the sky round it. `className` places its centre, and can set the scene unit (--u). */
-function Rings({ className, tilt }: { className: string; tilt: Tilt }) {
+function Rings({ className, tilt, near }: { className: string; tilt: Tilt; near: boolean }) {
   return (
     <div className={cn("absolute h-0 w-0 [--u:36rem] sm:[--u:44rem] lg:[--u:min(66vw,60rem)]", className)}>
       <div className="sun-set">
-        <div className="absolute inset-0">
-          {RINGS.slice(0, STILL).map(([size], i) => (
-            <Ring key={size} i={i} />
-          ))}
-        </div>
+        {!near && (
+          <div className="absolute inset-0">
+            {RINGS.slice(0, STILL).map(([size], i) => (
+              <Ring key={size} i={i} />
+            ))}
+          </div>
+        )}
         {RINGS.slice(STILL).map(([size], i) => (
-          <Lift key={size} z={6 + i * 2} tilt={tilt} sway>
+          <Lift key={size} z={6 + i * 2} tilt={tilt}>
             <Ring i={i + STILL} className="sky-round-open" />
           </Lift>
         ))}
@@ -282,50 +282,52 @@ function Sink({ by, children }: { by: number; children: React.ReactNode }) {
  * tower on the hills. `ground` ends in the page's own paper, so what follows
  * reads as the nearest hill.
  */
-export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower = true, className }: {
+export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower = true, near = false, className }: {
   sun: string;
   /** How far down the stars reach, so none sits against small text. */
   stars?: string;
   ground?: boolean;
   clouds?: boolean;
   tower?: boolean;
+  /** Only the sheets close round the sun, where a title stands just below them. */
+  near?: boolean;
   className?: string;
 }) {
   const ref = useAmbient<HTMLDivElement>();
   const tilt = useTilt(ref);
   return (
-    <div ref={ref} aria-hidden className={cn("scenery pointer-events-none absolute inset-0 overflow-hidden card-stock bg-indigo-900", className)}>
+    <div ref={ref} aria-hidden className={cn("scenery scene pointer-events-none absolute inset-0 overflow-hidden card-stock bg-indigo-900", className)}>
       <Paint />
-      <Rings className={sun} tilt={tilt} />
+      <Rings className={sun} tilt={tilt} near={near} />
       <Stars className={cn("bottom-auto", stars)} />
       {clouds && (
         <div className={cn("absolute h-0 w-0 max-lg:hidden", sun)}>
           <Lift z={17} tilt={tilt}>
             <div className="cloud-drift [--drift:70s]">
-              <Cloud index={1} fill={PALETTE.coral[100]} className="left-[13.8rem] top-[-18.6rem]" />
+              <Cloud index={1} fill={PALETTE.coral[100]} className="left-[13.8rem] top-[-18.6rem] min-[1800px]:left-[20rem] min-[1800px]:top-[-21rem]" />
             </div>
             <div className="cloud-drift [--drift:95s]">
-              <Cloud index={0} fill={PALETTE.indigo[200]} className="left-[-29rem] top-[-1.5rem] hidden min-[1400px]:block" />
+              <Cloud index={0} fill={PALETTE.indigo[200]} className="left-[-29rem] top-[-1.5rem] hidden min-[1400px]:max-[1799px]:block" />
+              {/* Wide windows have room for more weather. */}
+              <Cloud index={2} fill={PALETTE.indigo[200]} className="left-[-31rem] top-[-5rem] hidden min-[1800px]:block" />
+              <Cloud index={1} fill={PALETTE.indigo[300]} className="left-[-88rem] top-[-4rem] hidden min-[2000px]:block" />
             </div>
           </Lift>
         </div>
       )}
-      <Sink by={70}>
+      <Sink by={56}>
         <Lift z={15} tilt={tilt}>
           <Strip d={FAR} soft="far" fill="#5A6DDE" light="night" lit={0.3} />
         </Lift>
-      </Sink>
-      <Sink by={45}>
         <Lift z={19} tilt={tilt}>
           {tower && <Strip className="max-sm:hidden" d={TOWER} soft="tower" box={TOWER_SHADOW} fill="#1F2D8C" light="night" lit={0.35} lights={TOWER_LIGHTS} />}
           <Strip d={MID} soft="mid" fill={PALETTE.indigo[700]} light="night" lit={0.26} />
         </Lift>
       </Sink>
-      <Sink by={20}>
-        <Lift z={24} tilt={tilt}>
-          <Strip d={NEAR} soft="near" fill={PALETTE.indigo[900]} light="night" lit={0.2} />
-        </Lift>
-      </Sink>
+      {/* The nearest hill keeps the page's own pace, so the ones behind sink past it. */}
+      <Lift z={24} tilt={tilt}>
+        <Strip d={NEAR} soft="near" fill={PALETTE.indigo[900]} light="night" lit={0.2} />
+      </Lift>
       {ground && <Strip d={GROUND} fill={PALETTE.paper[50]} light="night" lit={0} plain />}
     </div>
   );
@@ -344,7 +346,7 @@ export function Morning({ hue, low = false, className }: {
   const c = PALETTE[hue];
   const mix = (a: string, b: string, share: number) => `color-mix(in srgb, ${a} ${share}%, ${b})`;
   return (
-    <div aria-hidden className={cn("scenery pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden", className)} style={{ background: c[100], "--stretch": `${STRETCH[hue]}px` } as React.CSSProperties}>
+    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden", className)} style={{ background: c[100], "--stretch": `${STRETCH[hue]}px` } as React.CSSProperties}>
       <Paint />
       {/* Wide enough that the whole title sits on the sun, off its edges. */}
       <div className="absolute left-1/2 top-[170px] h-0 w-0">
@@ -365,7 +367,7 @@ export function Morning({ hue, low = false, className }: {
 /** First light, for the page that lists every tool: the palette's blues stepping back to an amber sun. */
 export function MorningAll({ className }: { className?: string }) {
   return (
-    <div aria-hidden className={cn("scenery pointer-events-none absolute inset-x-0 top-0 overflow-hidden bg-indigo-100", className)} style={{ "--stretch": "-520px" } as React.CSSProperties}>
+    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 top-0 overflow-hidden bg-indigo-100", className)} style={{ "--stretch": "-520px" } as React.CSSProperties}>
       <Paint />
       <div className="absolute left-1/2 top-[150px] h-0 w-0">
         {[[860, PALETTE.amber[50], 1], [560, "#FFEFD6", 4]].map(([w, fill, r]) => (
@@ -397,7 +399,7 @@ export function Halo({ className }: { className?: string }) {
 /** The crest of the next section, drawn above its own top edge. */
 export function Crest({ fill, hill = "near", light = "day" }: { fill: string; hill?: "mid" | "near"; light?: Light }) {
   return (
-    <div aria-hidden className={cn("scenery pointer-events-none absolute inset-x-0 bottom-full overflow-hidden", hill === "mid" ? "h-[210px]" : "h-[170px]")}>
+    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 bottom-full overflow-hidden", hill === "mid" ? "h-[210px]" : "h-[170px]")}>
       <Paint />
       <Strip d={hill === "mid" ? MID : NEAR} soft={hill} fill={fill} light={light} lit={0.25} className={hill === "mid" ? "strip-crest-mid" : "strip-crest-near"} />
     </div>

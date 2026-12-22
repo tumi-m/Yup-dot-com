@@ -43,12 +43,14 @@ export default async function PricingPage({
     <div className="flex min-h-screen flex-col">
       <MarketingNav isAuthed={!!user} />
       <main id="main" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
-        <Morning hue="indigo" low className="h-[640px]" />
         {/* --enter-after: the cards settle once the heading's last word is on its way. */}
         <div
-          className="container relative pb-12 pt-10 sm:pt-14"
+          className="relative -mt-[65px] pb-40 pt-[calc(65px+2.5rem)] sm:pb-44 sm:pt-[calc(65px+3.5rem)]"
           style={{ "--enter-after": `${HEADING.split(" ").length * STAGGER_HERO}s` } as React.CSSProperties}
         >
+          {/* As tall as the plans, whatever their number of columns: its hills stand in the clear below them. */}
+          <Morning hue="indigo" low className="h-full" />
+          <div className="container relative">
           <div className="mx-auto max-w-2xl text-center">
             <h1 className="text-balance font-display text-5xl font-bold leading-[1.02] sm:text-6xl">
               <WordReveal text={HEADING} />
@@ -57,8 +59,11 @@ export default async function PricingPage({
           <div className="mt-14">
             <PricingCards isAuthed={!!user} currentPlan={profile?.plan} billing={profile?.billing} display={display} />
           </div>
+          </div>
+        </div>
 
-          <section className="mx-auto mt-24 max-w-2xl">
+        <div className="container relative pb-12 pt-10">
+          <section className="mx-auto max-w-2xl">
             <h2 className="mb-6 text-center font-display text-3xl font-bold sm:text-4xl">FAQ</h2>
             <div className="space-y-3">
               {FAQ.map((f) => (

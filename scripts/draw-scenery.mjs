@@ -77,26 +77,49 @@ function pine(x, y, h, thin = 1) {
 const larch = (x, y, h) => pine(x, y, h * 1.06, 0.62);
 
 /**
- * A broad-leaved tree, cut as the pines are, in short straight strokes: an
- * uneven many-sided crown, `wide` and with its shoulder at `belly` of the
- * way up, on a clear stem.
+ * A broad-leaved tree in the pines' own hand: a crown of clumps, each two or
+ * three straight strokes with a notch before the next, on a trunk that forks
+ * into it. In the taller ones the ribs of the crown are cut right through,
+ * so what stands behind shows as veins.
  */
-function crown(x, y, h, wide, belly) {
-  const stem = Math.max(1.8, h * 0.034), foot = h * between(0.2, 0.26), n = 19;
+function crown(x, y, h, wide, belly, clumps) {
+  const stem = Math.max(1.6, h * 0.026), foot = h * between(0.19, 0.24);
   const cy = y - foot - (h - foot) * belly, up = (h - foot) * (1 - belly), down = (h - foot) * belly;
   const lean = h * between(-0.05, 0.05);
-  const pts = Array.from({ length: n }, (_, i) => {
-    const a = -Math.PI / 2 + ((i + between(-0.22, 0.22)) / n) * 2 * Math.PI;
-    const k = between(0.84, 1.1), sy = Math.sin(a);
-    return [x + lean * Math.max(0, -sy) + Math.cos(a) * h * wide * k, cy + sy * (sy < 0 ? up : down) * k];
-  });
-  return `M${pt(x - stem * 1.7, y + 24)}L${pt(x - stem * 0.8, y - h * 0.5)}H${n1(x + stem * 0.8)}L${pt(x + stem * 1.7, y + 24)}ZM${pts.map((q) => pt(...q)).join("L")}Z`;
+  const at = (a, k) => {
+    const s = Math.sin(a);
+    return [x + lean * Math.max(0, -s) + Math.cos(a) * h * wide * k, cy + s * (s < 0 ? up : down) * k];
+  };
+  const pts = [];
+  for (let i = 0; i < clumps; i++) {
+    const step = (2 * Math.PI) / clumps, a = -Math.PI / 2 - step / 2 + i * step + between(-0.06, 0.06), k = between(0.94, 1.07);
+    pts.push(at(a, 0.84 * k), at(a + step * 0.2, 0.99 * k), at(a + step * 0.52, 1.05 * k), at(a + step * 0.84, 0.97 * k));
+  }
+  const line = (p) => p.map((q) => pt(...q)).join("L");
+  let d = `M${line(pts)}Z`;
+  // Same way round as the hill and the crown, or it would cut a hole in them.
+  d += `M${line([[x + stem * 2, y + 24], [x + stem, y - foot * 1.05], [x + h * 0.07, cy + down * 0.45], [x, y - foot * 1.5], [x - h * 0.07, cy + down * 0.5], [x - stem, y - foot * 1.05], [x - stem * 2, y + 24]].reverse())}Z`;
+  if (h > 44) {
+    // Wound the other way round from the crown, so they are holes in it.
+    const slit = (x1, y1, x2, y2, w) => {
+      const [dx, dy] = [x2 - x1, y2 - y1], l = Math.hypot(dx, dy), [nx, ny] = [(-dy / l) * w, (dx / l) * w], m = 0.42;
+      return `M${line([[x1, y1], [x1 + dx * m + nx, y1 + dy * m + ny], [x2, y2], [x1 + dx * m - nx, y1 + dy * m - ny]])}Z`;
+    };
+    const w = Math.max(0.9, h * 0.0125), mid = (t) => [x + lean * t * 0.7, cy + down * 0.3 - (up + down * 0.3) * t];
+    d += slit(...mid(0.02), ...mid(0.78), w);
+    for (const [t, len] of [[0.12, 0.6], [0.36, 0.52], [0.57, 0.36]]) for (const dir of [-1, 1]) {
+      const [a, b] = mid(t + (dir > 0 ? 0.05 : 0));
+      const [ex, ey] = [a + dir * h * wide * len, b - h * wide * len * 0.72];
+      d += dir > 0 ? slit(a + w * 2.2, b - w, ex, ey, w * 0.85) : slit(a - w * 2.2, b - w, ex, ey, w * 0.85);
+    }
+  }
+  return d;
 }
-const oak = (x, y, h) => crown(x, y, h * 0.94, 0.33, 0.42);
-const poplar = (x, y, h) => crown(x, y, h * 1.12, 0.135, 0.36);
-const ash = (x, y, h) => crown(x, y, h, 0.235, 0.4);
+const oak = (x, y, h) => crown(x, y, h, 0.37, 0.4, 9);
+const poplar = (x, y, h) => crown(x, y, h * 1.16, 0.135, 0.36, 9);
+const ash = (x, y, h) => crown(x, y, h * 1.04, 0.255, 0.38, 8);
 /** Half the width each kind needs to itself, as a share of its height. */
-const KINDS = { p: [pine, 0.17], l: [larch, 0.12], o: [oak, 0.34], t: [poplar, 0.16], a: [ash, 0.26] };
+const KINDS = { p: [pine, 0.17], l: [larch, 0.12], o: [oak, 0.39], t: [poplar, 0.16], a: [ash, 0.28] };
 
 /**
  * Trees in stands: `plan` names them left to right, tallest where it says so
@@ -123,7 +146,8 @@ function tower(x, y) {
   const body = `M${at([[-19, 60], [-15, -66], [-22, -75], [-22, -90], [-15, -90], [-15, -83], [-7.5, -83], [-7.5, -90], [0, -90], [0, -83], [7.5, -83], [7.5, -90], [15, -90], [15, -83], [15, -83], [15, -90], [22, -90], [22, -75], [15, -66], [19, 60]])}Z`;
   const drum = `M${at([[-11, -80], [-11, -100], [11, -100], [11, -80]])}Z`;
   const roof = `M${at([[-17, -98], [-9, -119], [-3.5, -140], [2, -156], [11, -163], [6.5, -152], [7.5, -138], [11, -119], [17, -98]])}Z`;
-  const turret = `M${at([[8, -8], [24, -26], [27, -34], [27, -54], [31, -54], [20.5, -80], [10, -54], [8, -54]])}Z`;
+  // Listed the same way round as the body it overlaps, or the overlap would be a hole.
+  const turret = `M${at([[8, -8], [24, -26], [27, -34], [27, -54], [31, -54], [20.5, -80], [10, -54], [8, -54]].reverse())}Z`;
   const arch = (cx, cy, w, h) => `M${pt(x + (cx - w) * k, y + cy * k)}v${n1(-h * k)}a${n1(w * k)} ${n1(w * k)} 0 0 1 ${n1(w * 2 * k)} 0v${n1(h * k)}Z`;
   return { body: body + drum + roof + turret, lights: arch(-3, -52, 3.4, 7) + arch(1, -22, 3, 6) + arch(20.5, -40, 2.2, 5) + arch(0, -87, 2.6, 5) };
 }
@@ -205,7 +229,7 @@ seedWith(7);
 const TOWER_X = 1500;
 const farTrees = [[70, "pPp pp"], [560, "plp"], [980, "pPPp l"], [1236, "lp"], [2210, "ppPp pPpl"]].map(([a, plan]) => stand(far, a, 36, plan)).join("");
 const midTrees = [[20, "pPOp l"], [392, "TpPp"], [742, "pPPl o"], [1130, "AplP"], [1350, "pl"], [2076, "pPlpP o p"], [2440, "oPp Tt"]].map(([a, plan]) => stand(mid, a, 64, plan)).join("");
-const nearTrees = [[140, "pPlPp"], [540, "l pP"], [980, "lPPp"], [2098, "Ppl"], [2480, "pPPl"]].map(([a, plan]) => stand(near, a, 98, plan)).join("");
+const nearTrees = [[140, "pPlPp"], [540, "Op P"], [980, "lPPp"], [2098, "PpO"], [2480, "pPPl"]].map(([a, plan]) => stand(near, a, 98, plan)).join("");
 const t = tower(TOWER_X, mid(TOWER_X));
 
 const SHADOWS = new URL("../public/scenery/shadows/", import.meta.url);

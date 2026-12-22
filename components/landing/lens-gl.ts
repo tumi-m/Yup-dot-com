@@ -67,6 +67,17 @@ void main() {
       float k = radius * GLASS;
       vec4 A = page(centre + a * k), B = page(centre + b * k), C = page(centre + c * k);
       vec3 seen = vec3(A.r, B.g, C.b);
+      /* No simple lens is sharp to its rim: print there blurs and pales away, so
+         a word under the ring fades out instead of breaking into pieces. */
+      float loose = smoothstep(.915, 1., g);
+      if (loose > 0.) {
+        vec3 sum = seen;
+        for (int i = 0; i < 12; i++) {
+          float t = float(i) * 2.39996, far = sqrt((float(i) + .5) / 12.);
+          sum += page(centre + b * k + vec2(cos(t), sin(t)) * far * loose * 2.4).rgb;
+        }
+        seen = mix(mix(seen, sum / 13., smoothstep(0., .25, loose)), vec3(.985), loose * .7);
+      }
       /* Glass takes a little light, more where it is steep, and has a trace of green at the rim. */
       seen *= mix(vec3(.985, .99, .99), vec3(.70, .78, .80), pow(g, 9.));
       seen *= 1. - .10 * smoothstep(.35, -1., dot(normalize(q + 1e-4), normalize(LAMP.xy)) * -g);
