@@ -443,14 +443,14 @@
 @layer components {
   .glass-bar {
     border-color: hsl(0 0% 100% / 0.6);
-    /* All but solid: blurring what little shows through would be worked out
+    /* Solid: blurring what little shows through would be worked out
        again on every scrolled frame. */
-    background: hsl(var(--background) / 0.96);
+    background: hsl(var(--background));
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.7), 0 8px 30px -18px rgb(16 23 95 / 0.35);
   }
   .glass-bar-night {
     border-color: hsl(0 0% 100% / 0.12);
-    background: rgb(16 23 95 / 0.94);
+    background: rgb(16 23 95);
     box-shadow: 0 8px 30px -18px rgb(16 23 95 / 0.8);
   }
   /* Smoked glass over the dusk sky, dark enough for white text on any ring,

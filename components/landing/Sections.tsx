@@ -42,7 +42,7 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
       <LayoutGroup>
       {/* The sun sits behind the invoice: from the bottom on phones, where the
           journey above it changes height, and from the top beside it on wide screens. */}
-      <Dusk className="-z-10" stars="h-28 lg:h-44" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem] min-[1800px]:top-[28.6rem] min-[1800px]:[--u:72rem]" />
+      <Dusk className="-z-10 md:max-xl:[--stretch:175px]" stars="h-28 lg:h-44" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem] min-[1800px]:top-[28.6rem] min-[1800px]:[--u:72rem]" />
       {/* items-start: the headline stays put while the journey changes height. */}
       <div className="container relative grid grid-cols-1 items-start gap-16 pb-24 pt-14 short:pt-6 sm:gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-28 lg:pt-20">
         <div className="min-w-0 text-center lg:pt-6 lg:text-left">

@@ -52,6 +52,8 @@ void main() {
   outp = vec4(thrown, 1.) * clamp(dark * (1. - hot * .72), 0., 1.);
 
   if (r < 1. + aa) {
+    /* Seen through the glass, the shadow under it is lit by what the glass gathers. */
+    outp *= mix(1., .22, smoothstep(1., .9, r));
     vec4 body = vec4(0.);
     float g = r / GLASS;
     if (g < 1.) {
@@ -82,7 +84,7 @@ void main() {
       seen *= mix(vec3(.985, .99, .99), vec3(.70, .78, .80), pow(g, 9.));
       seen *= 1. - .10 * smoothstep(.35, -1., dot(normalize(q + 1e-4), normalize(LAMP.xy)) * -g);
       float solid = B.a;
-      body = vec4(seen * solid + vec3(.62, .70, .98) * .16 * (1. - solid), solid + .16 * (1. - solid));
+      body = vec4(seen * solid + vec3(.80, .86, 1.) * .13 * (1. - solid), solid + .13 * (1. - solid));
 
       /* What it mirrors: a window with a cross bar, and the pale room at grazing angles. */
       vec3 m = reflect(vec3(0., 0., -1.), n);

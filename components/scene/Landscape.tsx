@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
-import { useAmbient } from "@/components/motion/primitives";
+import { RESIZE_T, useAmbient } from "@/components/motion/primitives";
 import { PALETTE } from "@/lib/palette";
 import type { ToolHue } from "@/lib/tools";
 import { cn } from "@/lib/utils";
@@ -215,10 +215,13 @@ function Ring({ i, className }: { i: number; className?: string }) {
   );
 }
 
+/** What hangs from the foot of a scene glides with it when the page above changes height, as the page does. */
+const GLIDE = { layout: "position", transition: { layout: RESIZE_T } } as const;
+
 /** The sun and the sky round it. `className` places its centre, and can set the scene unit (--u). */
 function Rings({ className, tilt, near }: { className: string; tilt: Tilt; near: boolean }) {
   return (
-    <div className={cn("absolute h-0 w-0 [--u:36rem] sm:[--u:44rem] lg:[--u:min(66vw,60rem)]", className)}>
+    <motion.div {...GLIDE} className={cn("absolute h-0 w-0 [--u:36rem] sm:[--u:44rem] lg:[--u:min(66vw,60rem)]", className)}>
       <div className="sun-set">
         {!near && (
           <div className="absolute inset-0">
@@ -233,7 +236,7 @@ function Rings({ className, tilt, near }: { className: string; tilt: Tilt; near:
           </Lift>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -315,12 +318,13 @@ export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower
           </Lift>
         </div>
       )}
+      <motion.div {...GLIDE} className="absolute inset-x-0 bottom-0 h-[420px]">
       <Sink by={56}>
         <Lift z={15} tilt={tilt}>
           <Strip d={FAR} soft="far" fill="#5A6DDE" light="night" lit={0.3} />
         </Lift>
         <Lift z={19} tilt={tilt}>
-          {tower && <Strip className="max-sm:hidden" d={TOWER} soft="tower" box={TOWER_SHADOW} fill="#1F2D8C" light="night" lit={0.35} lights={TOWER_LIGHTS} />}
+          {tower && <Strip className="max-xl:hidden" d={TOWER} soft="tower" box={TOWER_SHADOW} fill="#1F2D8C" light="night" lit={0.35} lights={TOWER_LIGHTS} />}
           <Strip d={MID} soft="mid" fill={PALETTE.indigo[700]} light="night" lit={0.26} />
         </Lift>
       </Sink>
@@ -329,6 +333,7 @@ export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower
         <Strip d={NEAR} soft="near" fill={PALETTE.indigo[900]} light="night" lit={0.2} />
       </Lift>
       {ground && <Strip d={GROUND} fill={PALETTE.paper[50]} light="night" lit={0} plain />}
+      </motion.div>
     </div>
   );
 }
