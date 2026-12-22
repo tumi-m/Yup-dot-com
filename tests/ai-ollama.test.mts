@@ -12,11 +12,13 @@ import {
   streamChat,
   userMessage,
   OllamaError,
+  resetMissingModels,
   type OllamaConfig,
 } from "../lib/ai/ollama.ts";
 import { fitDocument } from "../lib/ai/document.ts";
 
 const results: boolean[] = [];
+const logError = console.error;
 const check = (name: string, ok: boolean, extra = "") => {
   results.push(ok);
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? "  — " + extra : ""}`);
@@ -25,10 +27,10 @@ const check = (name: string, ok: boolean, extra = "") => {
 // ---------- config ----------
 check("not configured without a key on Ollama Cloud", ollamaConfig({}) === null);
 const cloud = ollamaConfig({ OLLAMA_API_KEY: " k " })!;
-check("cloud defaults", cloud.host === "https://ollama.com" && cloud.apiKey === "k" && cloud.model === "deepseek-v4.1-flash" && cloud.think === "low", JSON.stringify(cloud));
+check("cloud defaults", cloud.host === "https://ollama.com" && cloud.apiKey === "k" && cloud.model === "deepseek-v4.1-flash:1214" && cloud.think === "low", JSON.stringify(cloud));
 check(":cloud tag stripped for ollama.com's API", ollamaConfig({ OLLAMA_API_KEY: "k", OLLAMA_MODEL: "deepseek-v4.1-flash:cloud" })!.model === "deepseek-v4.1-flash");
 const self = ollamaConfig({ OLLAMA_HOST: "https://llm.example.com/api/" })!;
-check("self-hosted needs no key and keeps its tag", self.host === "https://llm.example.com" && !self.apiKey && self.model === "deepseek-v4.1-flash:cloud");
+check("self-hosted needs no key and keeps its tag", self.host === "https://llm.example.com" && !self.apiKey && self.model === "deepseek-v4.1-flash:1214-cloud");
 check("host:port defaults to http", normalizeHost("10.0.0.5") === "http://10.0.0.5:11434" && normalizeHost(":11434") === "http://127.0.0.1:11434");
 check("invalid host disables the assistant", ollamaConfig({ OLLAMA_HOST: "ftp://x" }) === null);
 check("think override", ollamaConfig({ OLLAMA_API_KEY: "k", OLLAMA_THINK: "false" })!.think === false);
@@ -120,7 +122,7 @@ async function kind(p: Promise<unknown>) {
   const headers = calls[0].init.headers as Record<string, string>;
   check("request: /api/chat, bearer key, model, stream, think, num_predict",
     calls[0].url === "https://ollama.com/api/chat" && headers.Authorization === "Bearer k" &&
-    body.model === "deepseek-v4.1-flash" && body.stream === true && body.think === "low" && body.options.num_predict === 100);
+    body.model === "deepseek-v4.1-flash:1214" && body.stream === true && body.think === "low" && body.options.num_predict === 100);
 }
 {
   const { fn } = fakeFetch([() => new Response('{"error":"unauthorized"}', { status: 401 })]);
@@ -129,7 +131,25 @@ async function kind(p: Promise<unknown>) {
 }
 {
   const { fn } = fakeFetch([() => new Response('{"error":"model not found"}', { status: 404 })]);
-  check("404 → model", (await kind(collect(streamChat(cfg, { messages: [] }, { fetch: fn })))) === "model");
+  console.error = () => {};
+  check("404 → model, once the fallback is missing too", (await kind(collect(streamChat(cfg, { messages: [] }, { fetch: fn })))) === "model");
+}
+{
+  // The pinned release is gone from the host: the unpinned one answers, and is asked first for a while.
+  resetMissingModels();
+  const gone = () => new Response('{"error":"model not found"}', { status: 404 });
+  const { fn, calls } = fakeFetch([gone, () => new Response("oops", { status: 502 }), ok, ok]);
+  const models = () => calls.map((c) => JSON.parse(String(c.init.body)).model).join(",");
+  const r = await collect(streamChat(cfg, { messages: [] }, { fetch: fn, retryDelayMs: 5 }));
+  check("release not on the host: the unpinned model answers, with its retry intact",
+    r.text.startsWith("Héllo") && models() === "deepseek-v4.1-flash:1214,deepseek-v4.1-flash,deepseek-v4.1-flash", models());
+  await collect(streamChat(cfg, { messages: [] }, { fetch: fn }));
+  check("the next question goes straight to it", calls.length === 4 && models().endsWith(",deepseek-v4.1-flash"), models());
+  resetMissingModels();
+  const own = ollamaConfig({ OLLAMA_API_KEY: "k", OLLAMA_MODEL: "deepseek-v4.1-flash:1017" })!;
+  const other = fakeFetch([gone, ok]);
+  check("a model someone set is never swapped", (await kind(collect(streamChat(own, { messages: [] }, { fetch: other.fn })))) === "model" && other.calls.length === 1);
+  console.error = logError;
 }
 {
   const { fn, calls } = fakeFetch([() => new Response("busy", { status: 429 })]);

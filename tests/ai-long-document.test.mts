@@ -6,7 +6,7 @@
 // many pages the PDF has so the model still knows what it's missing.
 import { z } from "zod";
 import { LIMITS } from "../lib/limits.ts";
-import { documentToSend, fitDocument, fitSentDocument, MAX_DOCUMENT_CHARS } from "../lib/ai/document.ts";
+import { documentToSend, fitDocument, fitSentDocument, MAX_DOCUMENT_CHARS, pageList, questionsIn } from "../lib/ai/document.ts";
 
 let failed = 0;
 function check(name: string, ok: boolean, detail: unknown = "") {
@@ -84,7 +84,50 @@ check("the browser's budget is the largest plan's", MAX_DOCUMENT_CHARS === Math.
   check("the body with a page count parses", schema.safeParse(JSON.parse(JSON.stringify(sent))).success);
   const route = await import("node:fs").then((fs) => fs.readFileSync(new URL("../app/api/ai/chat/route.ts", import.meta.url), "utf8"));
   check("the route reads totalPages", /totalPages: z\.number\(\)\.int\(\)\.positive\(\)\.optional\(\)/.test(route) &&
-    /fitSentDocument\(documentText, .+, totalPages\)/.test(route));
+    /fitSentDocument\(documentText, .+, totalPages, questionsIn\(messages\)\)/.test(route));
+}
+
+// A question about a page far past the budget: that page is read.
+{
+  const filler = "The quick brown fox jumps over the lazy dog. ".repeat(60);
+  const facts: Record<number, string> = {
+    700: "Early repayment: the borrower may settle the loan with a penalty of two instalments.",
+    1400: "La résiliation du contrat exige un préavis de trente jours.",
+    1500: "违约金为合同总额的百分之十。",
+    1777: "Annexure F lists the generators at the Upington depot.",
+  };
+  const text = paged(2000, (n) => `Section ${n}. ${facts[n] ?? ""} ${filler}`);
+  const read = (tier: "guest" | "pro", ...questions: string[]) => {
+    const sent = documentToSend(text, 2000, questions);
+    const fitted = fitSentDocument(sent.documentText, LIMITS[tier].aiDocumentChars, sent.totalPages, questions);
+    const has = (p: number) => fitted.runs.some(([a, b]) => p >= a && p <= b) && fitted.text.includes(`[Page ${p}]\n`);
+    return { sent, fitted, has };
+  };
+  const loan = read("guest", "What is the penalty for early repayments?");
+  check("a guest's question finds page 700 of 2000", loan.has(700) && loan.fitted.text.includes(facts[700]), loan.fitted.runs);
+  check("with the pages either side, and the opening ones", loan.has(699) && loan.has(701) && loan.has(1), loan.fitted.runs);
+  check("within the budget, in order, whole pages", loan.fitted.text.length <= LIMITS.guest.aiDocumentChars &&
+    loan.sent.documentText.length <= MAX_DOCUMENT_CHARS && loan.fitted.text.endsWith(".") &&
+    [...loan.fitted.text.matchAll(/^\[Page (\d+)\]$/gm)].every((m, i, all) => i === 0 || Number(m[1]) > Number(all[i - 1][1])));
+  check("the runs say exactly which pages are in the text", [...loan.fitted.text.matchAll(/^\[Page (\d+)\]$/gm)].length === loan.fitted.runs.reduce((n, [a, b]) => n + b - a + 1, 0));
+  check("accents left out still match", read("guest", "preavis de resiliation ?").has(1400));
+  check("Chinese is matched without spaces", read("guest", "违约金是多少？").has(1500));
+  check("a page named by number is read", read("guest", "What does page 1234 say?").has(1234) && [40, 41, 42, 900].every((p) => read("guest", "Compare pp. 40-42 and 900").has(p)));
+  check("a follow-up keeps the last question's pages", read("guest", "And how many are there?", "Which generators are in Upington?").has(1777));
+  const summary = read("guest", "Summarise");
+  check("a question that points nowhere reads from the start", summary.fitted.runs.length === 1 && summary.fitted.runs[0][0] === 1, summary.fitted.runs);
+  check("so does one whose words aren't in it", read("guest", "zebra crossings?").fitted.runs.length === 1);
+  const started = performance.now();
+  read("pro", "What is the penalty for early repayments, and which generators are at the depot?");
+  check("fast enough to run on every question", performance.now() - started < 3000, performance.now() - started);
+}
+
+// What the model and the visitor are told.
+{
+  check("page list", pageList([[1, 12], [340, 340], [352, 353]]) === "1-12, 340, 352-353");
+  check("page list, shortened", pageList([[1, 12], [340, 340], [352, 353], [400, 401], [9, 9]], 3) === "1-12, 340, 352-353 and 3 more");
+  check("the last two questions, newest first",
+    questionsIn([{ role: "user", content: "a" }, { role: "assistant", content: "x" }, { role: "user", content: "b" }, { role: "assistant", content: "y" }, { role: "user", content: "c" }]).join() === "c,b");
 }
 
 if (failed) {

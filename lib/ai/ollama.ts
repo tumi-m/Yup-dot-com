@@ -15,12 +15,21 @@ import "server-only";
 
 export const CLOUD_HOST = "https://ollama.com";
 /**
- * DeepSeek V4.1 Flash. Direct calls to ollama.com use the name listed by
- * GET https://ollama.com/api/tags; the Ollama CLI and a signed-in
- * self-hosted server use the library tag with the `:cloud` suffix.
+ * DeepSeek V4.1 Flash, the 1214 release (14 December 2026). Direct calls to
+ * ollama.com use the tag without its `-cloud` suffix; the Ollama CLI and a
+ * signed-in self-hosted server use it with the suffix.
  */
-export const DEFAULT_CLOUD_MODEL = "deepseek-v4.1-flash";
-export const DEFAULT_SELF_HOSTED_MODEL = "deepseek-v4.1-flash:cloud";
+export const DEFAULT_CLOUD_MODEL = "deepseek-v4.1-flash:1214";
+export const DEFAULT_SELF_HOSTED_MODEL = "deepseek-v4.1-flash:1214-cloud";
+/**
+ * The same model without a release pinned: what is asked when the host
+ * doesn't have the default (a dated tag can be withdrawn), so the tools
+ * keep answering. Never used in place of a model someone set themselves.
+ */
+export const FALLBACK_CLOUD_MODEL = "deepseek-v4.1-flash";
+export const FALLBACK_SELF_HOSTED_MODEL = "deepseek-v4.1-flash:cloud";
+/** How long a host that lacked the default isn't asked for it again. */
+const FALLBACK_MS = 10 * 60_000;
 /** Document Q&A rarely needs deep reasoning; a low level keeps answers fast. */
 const DEFAULT_THINK: Think = "low";
 const DEFAULT_CONTEXT_TOKENS = 1_000_000;
@@ -33,6 +42,8 @@ export interface OllamaConfig {
   host: string;
   apiKey?: string;
   model: string;
+  /** Asked instead when the host has no `model`. Set only for the default model. */
+  fallbackModel?: string;
   /** Omitted from the request when undefined, so the model default applies. */
   think?: Think;
   /** Context window the prompt is fitted into. */
@@ -132,7 +143,9 @@ export function ollamaConfig(env: Record<string, string | undefined> = process.e
   const cloud = isCloudHost(host);
   if (cloud && !apiKey) return null;
 
-  let model = env.OLLAMA_MODEL?.trim() || (cloud ? DEFAULT_CLOUD_MODEL : DEFAULT_SELF_HOSTED_MODEL);
+  const chosen = env.OLLAMA_MODEL?.trim();
+  let model = chosen || (cloud ? DEFAULT_CLOUD_MODEL : DEFAULT_SELF_HOSTED_MODEL);
+  const fallbackModel = chosen ? undefined : cloud ? FALLBACK_CLOUD_MODEL : FALLBACK_SELF_HOSTED_MODEL;
   // The ":cloud" tag is for the CLI and signed-in local servers; ollama.com's
   // own API lists the same model without it.
   if (cloud) model = model.replace(/[:-]cloud$/, "");
@@ -142,7 +155,7 @@ export function ollamaConfig(env: Record<string, string | undefined> = process.e
   const ctx = Math.floor(Number(env.OLLAMA_CONTEXT_TOKENS));
   const numCtx = Number.isFinite(ctx) && ctx > 0 ? Math.max(MIN_CONTEXT_TOKENS, ctx) : undefined;
 
-  return { host, apiKey, model, think, contextTokens: numCtx ?? DEFAULT_CONTEXT_TOKENS, numCtx };
+  return { host, apiKey, model, fallbackModel, think, contextTokens: numCtx ?? DEFAULT_CONTEXT_TOKENS, numCtx };
 }
 
 /**
@@ -300,9 +313,18 @@ function httpError(status: number, detail: string, config: OllamaConfig): Ollama
   return new OllamaError("bad_request", `Ollama rejected the request (${status}${said})`, status);
 }
 
+/** Hosts found not to have a model, and until when to ask for the fallback at once. */
+const missingUntil = new Map<string, number>();
+
+/** Tests: forget which hosts lacked a model. */
+export function resetMissingModels() {
+  missingUntil.clear();
+}
+
 /**
  * Streams the answer to `messages`, yielding answer text only. Network
- * failures and 5xx responses are retried once, before anything is streamed.
+ * failures and 5xx responses are retried once, before anything is streamed,
+ * and a host without the default model is asked for the fallback one.
  * Throws OllamaError.
  */
 export async function* streamChat(
@@ -342,13 +364,16 @@ export async function* streamChat(
   const options: Record<string, number> = {};
   if (request.maxAnswerTokens) options.num_predict = request.maxAnswerTokens;
   if (config.numCtx) options.num_ctx = config.numCtx;
-  const payload = JSON.stringify({
-    model: config.model,
-    messages: request.messages,
-    stream: true,
-    ...(config.think !== undefined && { think: config.think }),
-    ...(Object.keys(options).length > 0 && { options }),
-  });
+  const modelKey = `${config.host}|${config.model}`;
+  let model = config.fallbackModel && (missingUntil.get(modelKey) ?? 0) > Date.now() ? config.fallbackModel : config.model;
+  const payload = () =>
+    JSON.stringify({
+      model,
+      messages: request.messages,
+      stream: true,
+      ...(config.think !== undefined && { think: config.think }),
+      ...(Object.keys(options).length > 0 && { options }),
+    });
 
   const pause = (ms: number) =>
     new Promise<void>((resolve, reject) => {
@@ -368,7 +393,7 @@ export async function* streamChat(
       arm(headersTimeoutMs, "response");
       let res: Response;
       try {
-        res = await doFetch(`${config.host}/api/chat`, { method: "POST", headers, body: payload, signal: upstream.signal });
+        res = await doFetch(`${config.host}/api/chat`, { method: "POST", headers, body: payload(), signal: upstream.signal });
       } catch (error) {
         if (state.reason) throw state.reason;
         if (attempt === 0 && canRetry()) {
@@ -383,7 +408,15 @@ export async function* streamChat(
         response = res;
         break;
       }
-      const error = httpError(res.status, await errorDetail(res), config);
+      const error = httpError(res.status, await errorDetail(res), { ...config, model });
+      if (error.kind === "model" && config.fallbackModel && model !== config.fallbackModel) {
+        // No model ran, so this isn't the one retry.
+        console.error(`${error.message} Using "${config.fallbackModel}" for now.`);
+        missingUntil.set(modelKey, Date.now() + FALLBACK_MS);
+        model = config.fallbackModel;
+        attempt--;
+        continue;
+      }
       if (!beforeModel.has(res.status)) sent = true;
       if (error.kind === "unavailable" && attempt === 0 && canRetry()) {
         await pause(retryDelayMs);

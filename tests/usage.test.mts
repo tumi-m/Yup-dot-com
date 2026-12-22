@@ -124,6 +124,26 @@ check("period: minute start", periodStart("minute", T0 + 59_999) === T0 && perio
   console.error = origError;
   check("fallback: a failing database falls back to memory", f.join(",") === "0,-1" && (await memory.count("u:9", "ai", "day")) === 1, f.join(","));
   check("fallback: warns once, not per request", logged === 1, String(logged));
+  {
+    // A database that hangs: the first count waits, the rest don't, and it is tried again later.
+    let asked = 0, hang = true, now = 0;
+    const slow = memoryUsageStore(c.now);
+    const consume: typeof slow.consume = (...a) => { asked++; return hang ? new Promise(() => {}) : slow.consume(...a); };
+    const kept = withFallback({ ...slow, consume }, memoryUsageStore(c.now), { timeoutMs: 40, restMs: 1000, clock: () => now });
+    let lines = 0;
+    console.error = () => { lines++; };
+    const from = performance.now();
+    const n = [];
+    for (let i = 0; i < 4; i++) n.push(await kept.consume("u:slow", "ai", 3, "day"));
+    const took = performance.now() - from;
+    check("fallback: a hanging database holds a request up once, and limits still apply", n.join(",") === "2,1,0,-1" && asked === 1 && took < 400, `${n} asked=${asked} ${took}`);
+    now = 1001; hang = false;
+    check("fallback: it is used again once it answers", (await kept.consume("u:slow", "ai", 3, "day")) === 2 && asked === 2);
+    hang = true;
+    await kept.consume("u:slow", "ai", 3, "day");
+    check("fallback: each outage is logged once", lines === 2, String(lines));
+    console.error = origError;
+  }
   const healthy = withFallback(s, memoryUsageStore(c.now));
   check("fallback: a healthy database is used", (await healthy.consume("u:1", "ai", 5, "day")) === 3);
 }

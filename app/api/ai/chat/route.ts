@@ -3,7 +3,7 @@ import { limitsFor } from "@/lib/limits";
 import { resolveTier } from "@/lib/tier";
 import { aiRemaining, claimAiAnswer, usageSubject } from "@/lib/usage";
 import { ollamaConfig, streamChat, userMessage, OllamaError, type ChatMessage } from "@/lib/ai/ollama";
-import { fitSentDocument } from "@/lib/ai/document";
+import { fitSentDocument, pageList, questionsIn } from "@/lib/ai/document";
 import { refuseCrossSite } from "@/lib/cross-site";
 import { MAX_MESSAGE_CHARS, MAX_MESSAGES } from "@/lib/ai/history";
 
@@ -15,7 +15,8 @@ import { MAX_MESSAGE_CHARS, MAX_MESSAGES } from "@/lib/ai/history";
  * so the file itself is never uploaded. The model runs on Ollama (Ollama
  * Cloud by default; see lib/ai/ollama.ts). The document always comes first
  * in the conversation, unchanged between turns, so providers that cache
- * prompt prefixes can reuse it for follow-up questions.
+ * prompt prefixes can reuse it for follow-up questions. (One too long for
+ * the plan is the exception: each question gets the pages it is about.)
  *
  * Responds with newline-delimited JSON events:
  *   {"type":"text","text":"..."} · {"type":"done","stopReason":"..."} · {"type":"error","message":"..."}
@@ -77,9 +78,10 @@ export async function POST(request: Request) {
     return json(400, "Conversation must start and end with a user message.");
   }
 
-  // Long documents are cut at a page boundary to the plan's budget, and the
-  // model is told which pages it has, so answers stay honest about coverage.
-  const fitted = fitSentDocument(documentText, limitsFor(tier).aiDocumentChars, totalPages);
+  // Of a long document, the pages that bear on the question are read, up to
+  // the plan's budget, and the model is told which it has, so answers stay
+  // honest about coverage.
+  const fitted = fitSentDocument(documentText, limitsFor(tier).aiDocumentChars, totalPages, questionsIn(messages));
 
   // Count only requests that will actually reach the model.
   const claim = await claimAiAnswer(usageSubject(request, user), tier);
@@ -92,8 +94,8 @@ export async function POST(request: Request) {
   const remaining = claim.remaining;
 
   const coverage = fitted.truncated
-    ? fitted.lastPage && fitted.totalPages
-      ? `\nOnly pages 1-${fitted.lastPage} of ${fitted.totalPages} are included. If the answer may be on a later page, say so.`
+    ? fitted.runs.length && fitted.totalPages
+      ? `\nThe PDF has ${fitted.totalPages} pages. Only pages ${pageList(fitted.runs)} are included, chosen for the latest question. If the answer may be on another page, say so.`
       : "\nOnly the beginning of the document is included. If the answer may be later in it, say so."
     : "";
   const apiMessages: ChatMessage[] = [
@@ -164,9 +166,7 @@ export async function POST(request: Request) {
       "Content-Type": "application/x-ndjson; charset=utf-8",
       "Cache-Control": "no-store",
       "x-ai-remaining": String(remaining),
-      ...(fitted.truncated && fitted.lastPage && fitted.totalPages
-        ? { "x-ai-pages": `${fitted.lastPage}/${fitted.totalPages}` }
-        : {}),
+      ...(fitted.truncated && fitted.runs.length ? { "x-ai-pages": pageList(fitted.runs, 3) } : {}),
     },
   });
 }

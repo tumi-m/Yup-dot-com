@@ -16,7 +16,7 @@ import { handoffToFile, takeHandoff } from "@/lib/local-store";
 import { UpgradeDialog } from "@/components/upsell/Upsell";
 import { trackToolUsed } from "@/lib/analytics";
 import { fitHistory, MAX_MESSAGE_CHARS } from "@/lib/ai/history";
-import { documentToSend, fitSentDocument } from "@/lib/ai/document";
+import { documentToSend, fitDocument, questionsIn } from "@/lib/ai/document";
 import { parseMarkdown, type MdBlock } from "@/lib/ai/markdown";
 import { emptyMessage } from "./file-pick";
 import { ErrorHelp } from "./ErrorHelp";
@@ -30,10 +30,8 @@ interface LoadedDoc {
   name: string;
   size: number;
   pages: number;
-  /** What each question sends: whole pages, up to what any plan reads. */
+  /** All of its text; each question sends the pages it is about, up to what any plan reads. */
   text: string;
-  /** The page count, sent when `text` leaves pages out. */
-  totalPages?: number;
 }
 
 const SUGGESTIONS = [
@@ -195,13 +193,14 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
         return;
       }
       if (chosen) focusNext.current = "question";
-      const sent = documentToSend(toPagedText(parsed), parsed.pageCount);
-      setDoc({ name: file.name, size: file.size, pages: parsed.pageCount, text: sent.documentText, totalPages: sent.totalPages });
+      const text = toPagedText(parsed);
+      setDoc({ name: file.name, size: file.size, pages: parsed.pageCount, text });
       setMessages([]);
-      // A long PDF says up front how much of it the plan reads; each answer's
-      // own count (from the server) replaces this.
-      const fitted = fitSentDocument(sent.documentText, limits.aiDocumentChars, sent.totalPages);
-      setPagesRead(fitted.truncated && fitted.lastPage ? `${fitted.lastPage}/${fitted.totalPages}` : null);
+      // A long PDF says up front how much of it the plan reads at a time;
+      // the pages each answer read (from the server) replace this.
+      const fitted = fitDocument(text, limits.aiDocumentChars);
+      const count = fitted.runs.reduce((n, [a, b]) => n + b - a + 1, 0);
+      setPagesRead(fitted.truncated && count ? `reads about ${count} page${count === 1 ? "" : "s"} per question` : null);
     } catch (err) {
       // Locked, damaged, or the reader's code didn't load; anything else stays plain.
       const friendly = friendlyPdfError(err);
@@ -247,8 +246,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
         // Long chats are trimmed to the newest turns the server accepts.
         body: JSON.stringify({
           documentName: doc.name,
-          documentText: doc.text,
-          totalPages: doc.totalPages,
+          ...documentToSend(doc.text, doc.pages, questionsIn(history)),
           messages: fitHistory(history),
         }),
         signal: controller.signal,
@@ -273,7 +271,8 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
       }
       // A turn counts once its answer starts: one that never arrives is refunded.
       const left = res.headers.get("x-ai-remaining");
-      setPagesRead(res.headers.get("x-ai-pages"));
+      const read = res.headers.get("x-ai-pages");
+      setPagesRead(read && `read page${/[-, ]/.test(read) ? "s" : ""} ${read.replace(/-/g, "–")}`);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -361,7 +360,7 @@ export function PdfAssistant({ tier = "guest" }: { tier?: Tier }) {
           <p className="text-xs text-muted-foreground">
             {doc.pages} page{doc.pages === 1 ? "" : "s"} · {formatBytes(doc.size)}
             {pagesRead && (
-              <span className="text-amber-700 dark:text-amber-400"> · reads pages 1–{pagesRead.split("/")[0]}</span>
+              <span className="text-amber-700 dark:text-amber-400"> · {pagesRead}</span>
             )}
           </p>
         </div>

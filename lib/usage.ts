@@ -118,17 +118,46 @@ export function supabaseUsageStore(client: RpcClient): UsageStore {
   };
 }
 
-/** Uses `primary`, and the memory store whenever a call to it fails. */
-export function withFallback(primary: UsageStore, fallback: UsageStore): UsageStore {
+/** The longest a request waits for one count. */
+const STORE_TIMEOUT_MS = 3_000;
+/** How long a database that didn't answer in time is left alone. */
+const STORE_REST_MS = 15_000;
+
+/**
+ * Uses `primary`, and the memory store whenever a call to it fails or takes
+ * too long. One request counts several times over, so after a timeout the
+ * rest go straight to memory for a while instead of each waiting again. (A
+ * count that timed out may still land: the most that costs is one use.)
+ */
+export function withFallback(
+  primary: UsageStore,
+  fallback: UsageStore,
+  { timeoutMs = STORE_TIMEOUT_MS, restMs = STORE_REST_MS, clock = Date.now }: { timeoutMs?: number; restMs?: number; clock?: () => number } = {}
+): UsageStore {
   let warned = false;
+  let restUntil = 0;
+  const inTime = <T>(work: Promise<T>): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout>;
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        restUntil = clock() + restMs;
+        reject(new Error(`no answer in ${timeoutMs} ms`));
+      }, timeoutMs);
+    });
+    return Promise.race([work, late]).finally(() => clearTimeout(timer));
+  };
   const guard = async <T>(run: (s: UsageStore) => Promise<T>): Promise<T> => {
+    if (clock() < restUntil) return run(fallback);
     try {
-      return await run(primary);
+      const result = await inTime(run(primary));
+      // Back again: the next outage is worth a line in the log too.
+      warned = false;
+      return result;
     } catch (err) {
       if (!warned) {
         warned = true;
         console.error(
-          "Usage counters unavailable, counting in memory. Run supabase/migrations/20261005000000_usage_counters.sql.",
+          "Usage counters unavailable, counting in memory. If this keeps up, check that supabase/migrations/20261005000000_usage_counters.sql has run.",
           err instanceof Error ? err.message : err
         );
       }

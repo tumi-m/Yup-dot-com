@@ -113,7 +113,7 @@ const translatedOf = (events: Event[]) => new Map(events.filter((e) => e.type ==
   const s = await status(deps({ configured: false }));
   check("and GET says so", s.available === false && s.remaining === null, s);
   check("a translation model of its own when set", translateConfig({ OLLAMA_API_KEY: "k", OLLAMA_TRANSLATE_MODEL: "qwen3:32b" })!.model === "qwen3:32b");
-  check("else the chat model", translateConfig({ OLLAMA_API_KEY: "k", OLLAMA_MODEL: "gpt-oss:120b" })!.model === "gpt-oss:120b" && translateConfig({ OLLAMA_API_KEY: "k" })!.model === "deepseek-v4.1-flash");
+  check("else the chat model", translateConfig({ OLLAMA_API_KEY: "k", OLLAMA_MODEL: "gpt-oss:120b" })!.model === "gpt-oss:120b" && translateConfig({ OLLAMA_API_KEY: "k" })!.model === "deepseek-v4.1-flash:1214");
   check("not configured without a key or host", translateConfig({}) === null);
 }
 
