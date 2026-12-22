@@ -39,7 +39,7 @@ export const PUBLIC_ROUTES = [
   "/api/prices",
   "/apple-icon",
   "/icon.svg",
-  "/opengraph-image",
+  "/opengraph-image.jpg",
   "/robots.txt",
   "/security.txt",
   "/sitemap.xml",

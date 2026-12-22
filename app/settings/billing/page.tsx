@@ -82,7 +82,7 @@ export default async function BillingPage({
                 {/* Along the top, right of the plan's name, clear of the small print. */}
                 <Stars className="bottom-auto left-[45%] h-24" />
               </div>
-              <HatArt className="scenery absolute -top-10 right-6 w-24 rotate-[14deg] drop-shadow-[0_10px_10px_rgb(16_23_95/0.35)] sm:-top-12 sm:right-10 sm:w-28" />
+              <HatArt shadow className="scenery absolute -top-10 right-6 w-24 rotate-[14deg] sm:-top-12 sm:right-10 sm:w-28" />
             </>
           )}
           <div className="relative">

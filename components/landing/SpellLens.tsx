@@ -1,199 +1,89 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { preload } from "react-dom";
+import { animate, motion, useMotionTemplate, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { HatArt } from "@/components/scene/HatArt";
 import { SPRING_LAYOUT } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
+import { invoice, paintInvoice, SIGNATURE, TALL, type Look } from "./invoice";
+import { createLens, type Lens } from "./lens-gl";
 
 /*
  * The hero's picture: one invoice, and a glass lens that shows it after a
- * spell. Every size is in cqw, hundredths of the sheet's width, so the page,
- * and the copies of it inside the lens, line up at any size.
+ * spell. Every size is in cqw, hundredths of the sheet's width, so the page
+ * and what the lens shows of it line up at any size.
  */
 
-/** The sheet's height, in hundredths of its width. */
-const TALL = 126;
-/** The lens, in the same units, and how much it magnifies. */
-const LENS = 52;
-const ZOOM = 1.14;
-/** The rim bends the page further, as thick glass does. */
-const RIM_ZOOM = 1.24;
-
-type Look = "page" | "photo" | "excel" | "signed" | "redacted" | "french";
+/** The lens across, ring and all. */
+const LENS = 54;
+/** How much the plain lens magnifies, where the drawn one can't be. */
+const ZOOM = 1.12;
+/** How far the lens's canvas reaches past the sheet on every side. */
+const ROOM = 34;
 
 const SPELLS: { id: string; label: string; tool: string; name: string; base: Look; after: Look; at: [number, number] }[] = [
-  { id: "excel", label: "Excel", tool: "pdf-to-excel", name: "PDF to Excel", base: "page", after: "excel", at: [78, 77] },
-  { id: "sign", label: "Sign", tool: "sign-pdf", name: "Fill & Sign PDF", base: "page", after: "signed", at: [70, 107] },
-  { id: "redact", label: "Redact", tool: "redact-pdf", name: "Redact PDF", base: "page", after: "redacted", at: [29, 40] },
-  { id: "translate", label: "Translate", tool: "translate-pdf", name: "Translate PDF", base: "page", after: "french", at: [29, 71] },
-  { id: "scan", label: "Scan", tool: "scan-to-pdf", name: "Scan to PDF", base: "photo", after: "page", at: [30, 36] },
+  { id: "excel", label: "Excel", tool: "pdf-to-excel", name: "PDF to Excel", base: "page", after: "excel", at: [68, 80.5] },
+  { id: "sign", label: "Sign", tool: "sign-pdf", name: "Fill & Sign PDF", base: "page", after: "signed", at: [69, 103] },
+  { id: "redact", label: "Redact", tool: "redact-pdf", name: "Redact PDF", base: "page", after: "redacted", at: [32, 40] },
+  { id: "translate", label: "Translate", tool: "translate-pdf", name: "Translate PDF", base: "page", after: "french", at: [32, 71] },
+  { id: "scan", label: "Scan", tool: "scan-to-pdf", name: "Scan to PDF", base: "photo", after: "page", at: [32, 38] },
 ];
 
-const EN = {
-  invoice: "Invoice",
-  to: "Billed to",
-  item: "Item",
-  qty: "Qty",
-  amount: "Amount",
-  rows: [["Oak shelves", "2", "3 700"], ["Door repair", "1", "640"], ["Fitting, hours", "3", "960"]],
-  total: "Total",
-  pay: "Pay to account",
-  sign: "Approved by",
-};
-const FR: typeof EN = {
-  invoice: "Facture",
-  to: "Facturé à",
-  item: "Article",
-  qty: "Qté",
-  amount: "Montant",
-  rows: [["Étagères en chêne", "2", "3 700"], ["Réparation de porte", "1", "640"], ["Pose, heures", "3", "960"]],
-  total: "Total",
-  pay: "Compte bancaire",
-  sign: "Approuvé par",
-};
-
-/** A line of the page: placed and sized in cqw. */
-function T({ x, y, size = 3.3, right, className, children }: { x?: number; y: number; size?: number; right?: number; className?: string; children: React.ReactNode }) {
+/** The invoice in HTML. */
+const Invoice = memo(function Invoice({ look }: { look: Look }) {
+  const photo = look === "photo";
   return (
-    <span
-      className={cn("absolute whitespace-nowrap leading-none", className)}
-      style={{ top: `${y}cqw`, left: x === undefined ? undefined : `${x}cqw`, right: right === undefined ? undefined : `${right}cqw`, fontSize: `${size}cqw` }}
-    >
-      {children}
-    </span>
-  );
-}
-function Box({ x, y, w, h, className, children }: { x: number; y: number; w: number; h: number; className?: string; children?: React.ReactNode }) {
-  return (
-    <span className={cn("absolute", className)} style={{ left: `${x}cqw`, top: `${y}cqw`, width: `${w}cqw`, height: `${h}cqw` }}>
-      {children}
-    </span>
-  );
-}
-
-/** The invoice, as it is or as a spell leaves it. The names on it are made up. */
-function Invoice({ look }: { look: Look }) {
-  const t = look === "french" ? FR : EN;
-  const excel = look === "excel";
-  const redacted = look === "redacted";
-  const mark = look === "french" ? "text-indigo-700" : "";
-  return (
-    <span
-      className={cn(
-        "absolute inset-0 block overflow-hidden rounded-[1.4cqw] text-graphite-900",
-        look === "photo" ? "bg-[#E6D9BF] text-[#5d5345]" : "bg-white"
-      )}
-    >
-      {excel && (
-        // The sheet's own cells: rules every row and column, with their names.
-        <span className="absolute inset-x-0 -top-[1cqw] bottom-0 bg-[repeating-linear-gradient(180deg,transparent_0_7.7cqw,#CADFC6_7.7cqw_8cqw)]" />
-      )}
-      <T x={9} y={13} size={6.6} className="font-display font-bold">Karoo Joinery</T>
-      <T right={9} y={10} size={3.6} className={cn("font-semibold uppercase tracking-[0.12em] text-coral-700", mark, look === "photo" && "text-inherit")}>{t.invoice}</T>
-      <T right={9} y={16} size={3.2} className="text-slate-700">No. 0231</T>
-
-      <T x={9} y={28} size={3} className={cn("text-slate-700", mark)}>{t.to}</T>
-      <T x={9} y={33} size={4.2} className="font-semibold">Naledi Mokoena</T>
-      <T x={9} y={39.5} size={3.3}>14 Protea Street</T>
-      <T x={9} y={44.5} size={3.3}>082 555 0147</T>
-      {redacted && (
-        <>
-          <Box x={8} y={32} w={36} h={6} className="bg-graphite-900" />
-          <Box x={8} y={38.8} w={29} h={4.6} className="bg-graphite-900" />
-          <Box x={8} y={44} w={24} h={4.6} className="bg-graphite-900" />
-          <Box x={8} y={106.5} w={29} h={5} className="bg-graphite-900" />
-        </>
-      )}
-
-      {excel ? (
-        <>
-          <Box x={0} y={50} w={100} h={5} className="bg-graphite-100" />
-          {["A", "B", "C"].map((c, i) => (
-            <T key={c} x={[32, 63, 80][i]} y={51.2} size={2.7} className="text-slate-700">{c}</T>
-          ))}
-          <Box x={0} y={55} w={100} h={8} className="bg-sage-700" />
-          <Box x={5.5} y={50} w={0.3} h={47} className="bg-sage-200" />
-          <Box x={57} y={50} w={0.3} h={47} className="bg-sage-200" />
-          <Box x={71} y={50} w={0.3} h={47} className="bg-sage-200" />
-          {[1, 2, 3, 4, 5].map((n) => (
-            <T key={n} x={2} y={49.7 + n * 8} size={2.5} className={n === 1 ? "text-white" : "text-slate-700"}>{n}</T>
-          ))}
-          <Box x={71} y={87} w={24} h={8} className="border-[0.6cqw] border-sage-600 bg-sage-100/80">
-            <span className="absolute -bottom-[1cqw] -right-[1cqw] h-[1.8cqw] w-[1.8cqw] border border-white bg-sage-600" />
-          </Box>
-        </>
-      ) : (
-        <>
-          <Box x={9} y={62.5} w={82} h={0.4} className="bg-graphite-900/70" />
-          {[70.8, 78.8].map((y) => (
-            <Box key={y} x={9} y={y} w={82} h={0.25} className="bg-graphite-900/15" />
-          ))}
-          <Box x={9} y={86.8} w={82} h={0.4} className="bg-graphite-900/70" />
-        </>
-      )}
-      <T x={9} y={57.4} size={3} className={cn("font-semibold", mark, excel && "text-white")}>{t.item}</T>
-      <T x={62} y={57.4} size={3} className={cn("font-semibold", mark, excel && "text-white")}>{t.qty}</T>
-      <T right={9} y={57.4} size={3} className={cn("font-semibold", mark, excel && "text-white")}>{t.amount}</T>
-      {t.rows.map(([item, qty, amount], i) => (
-        <span key={item} className="tabular-nums">
-          <T x={9} y={65.4 + i * 8} size={3.6} className={mark}>{item}</T>
-          <T x={63.5} y={65.4 + i * 8} size={3.6}>{qty}</T>
-          <T right={9} y={65.4 + i * 8} size={3.6}>{excel ? amount : `R${amount}`}</T>
-        </span>
-      ))}
-      <T x={9} y={89.4} size={4} className={cn("font-bold", mark)}>{t.total}</T>
-      <T right={9} y={89.4} size={4} className="font-bold tabular-nums">{excel ? "5 300" : "R5 300"}</T>
-
-      <T x={9} y={102.5} size={3} className={cn("text-slate-700", mark)}>{t.pay}</T>
-      <T x={9} y={107.5} size={3.3} className="tabular-nums">62 0418 7735</T>
-      <T x={56} y={114.5} size={3} className={cn("text-slate-700", mark)}>{t.sign}</T>
-      <Box x={56} y={112} w={35} h={0.35} className="bg-graphite-900/60" />
-      {look === "signed" && (
-        <svg viewBox="0 0 140 56" className="absolute overflow-visible" style={{ left: "54cqw", top: "97cqw", width: "39cqw" }}>
-          <path
-            className="ink-path"
-            pathLength={1}
-            fill="none"
-            stroke="#3245AC"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M8 44C14 26 20 10 25 7c4 0 1 22 0 34 5-14 14-32 20-33 4 1-4 25-2 33 2 6 9-8 13-13 3-3 7-2 6 3-1 6-8 11-10 7-1-6 8-13 13-9-2 5-4 13 1 12 6-3 13-30 17-34 5 0-9 27-7 33 3 4 9-11 14-11 3 2-6 10-1 12 6 0 9-11 14-11 2 3-4 10 1 11 6-1 12-8 24-12"
+    <span className={cn("absolute inset-0 block overflow-hidden rounded-[0.9cqw]", photo ? "bg-[#E6D9BF]" : "bg-white")}>
+      {invoice(look).map((m, i) =>
+        m.kind === "box" ? (
+          <span
+            key={i}
+            className="absolute"
+            style={{
+              left: `${m.x}cqw`, top: `${m.y}cqw`, width: `${m.w}cqw`, height: `${m.h}cqw`, opacity: m.alpha,
+              ...(m.line ? { border: `${m.line}cqw solid ${m.color}` } : { background: m.color }),
+            }}
           />
+        ) : (
+          <span
+            key={i}
+            className={cn("absolute whitespace-nowrap leading-none", m.display && "font-display")}
+            style={{
+              left: m.x === undefined ? undefined : `${m.x}cqw`, right: m.right === undefined ? undefined : `${m.right}cqw`, top: `${m.y}cqw`,
+              fontSize: `${m.size}cqw`, fontWeight: m.weight, color: photo ? "#5d5345" : m.color,
+              letterSpacing: m.spacing ? `${m.spacing}em` : undefined, marginRight: m.spacing ? `${-m.spacing}em` : undefined,
+            }}
+          >
+            {m.text}
+          </span>
+        )
+      )}
+      {look === "signed" && (
+        <svg viewBox="0 0 140 56" className="absolute overflow-visible" style={{ left: `${SIGNATURE.x}cqw`, top: `${SIGNATURE.y}cqw`, width: `${SIGNATURE.w}cqw` }}>
+          <path fill="none" stroke={SIGNATURE.color} strokeWidth={SIGNATURE.width} strokeLinecap="round" strokeLinejoin="round" d={SIGNATURE.d} />
         </svg>
       )}
-      {look === "photo" && (
+      {photo ? (
         <>
           {/* A phone photo: warm light, a shadow, a crease and a coffee ring. */}
           <span className="absolute inset-0 bg-[linear-gradient(118deg,rgb(60_44_20/0.42),transparent_46%,rgb(90_60_10/0.18))]" />
           <span className="absolute inset-x-0 top-[61cqw] h-[2cqw] bg-[linear-gradient(180deg,rgb(60_44_20/0.28),rgb(255_255_255/0.35))]" />
           <span className="absolute left-[58cqw] top-[22cqw] h-[24cqw] w-[24cqw] rounded-[49%_51%_52%_48%] border-[1.2cqw] border-[#8a5a2b]/45" />
         </>
+      ) : (
+        // The lamp falls off across the sheet, as it does across the sky behind it.
+        <span className="absolute inset-0 bg-[linear-gradient(135deg,transparent_40%,rgb(96_78_52/0.1))]" />
       )}
     </span>
   );
-}
-
-/** One of the lens's copies of the page, enlarged about the point under its middle. */
-function Through({ look, x, y, zoom, className }: { look: Look; x: ReturnType<typeof useSpring>; y: ReturnType<typeof useSpring>; zoom: number; className?: string }) {
-  const tx = useTransform(x, (v) => LENS / 2 - zoom * v);
-  const ty = useTransform(y, (v) => LENS / 2 - zoom * v);
-  const transform = useMotionTemplate`translate(${tx}cqw, ${ty}cqw) scale(${zoom})`;
-  return (
-    <span className={cn("absolute inset-0 block overflow-hidden rounded-full", className)}>
-      <motion.span className="absolute left-0 top-0 block origin-top-left" style={{ width: "100cqw", height: `${TALL}cqw`, transform }}>
-        <Invoice look={look} />
-      </motion.span>
-    </span>
-  );
-}
+});
 
 const LENS_SPRING = { stiffness: 90, damping: 19, mass: 1 } as const;
 /** How long each spell is shown before the next, the first time through. */
-const SHOW_MS = 4200;
+const SHOW_MS = 4400;
 
 /**
  * Shows each spell once, then rests on the first. The lens follows a mouse
@@ -201,30 +91,142 @@ const SHOW_MS = 4200;
  * the lens, stops the tour.
  */
 export function SpellLens({ className }: { className?: string }) {
+  // With the page, not after it: the hat and the invoice it sits on appear together.
+  preload("/scenery/hat-cast.webp", { as: "image", fetchPriority: "high" });
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [step, setStep] = useState(0);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
+  /** The lens comes in once, when it can be drawn; "plain" where WebGL isn't there. */
+  const [glass, setGlass] = useState<"waiting" | "drawn" | "plain">("waiting");
   const sheet = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const lensRef = useRef<Lens | null>(null);
+  const picture = useRef<HTMLCanvasElement | null>(null);
+  const fonts = useRef({ sans: "sans-serif", display: "sans-serif" });
   const spell = SPELLS[index];
 
   const cx = useMotionValue(SPELLS[0].at[0]);
   const cy = useMotionValue(SPELLS[0].at[1]);
   const x = useSpring(cx, LENS_SPRING);
   const y = useSpring(cy, LENS_SPRING);
+  const blend = useMotionValue(1);
   const left = useTransform(x, (v) => v - LENS / 2);
   const top = useTransform(y, (v) => v - LENS / 2);
-  const lens = useMotionTemplate`translate(${left}cqw, ${top}cqw)`;
+  const place = useMotionTemplate`translate(${left}cqw, ${top}cqw)`;
 
-  function moveTo([nx, ny]: readonly [number, number]) {
-    cx.set(nx);
-    cy.set(ny);
+  const draw = useCallback(() => lensRef.current?.draw([x.get(), y.get()], blend.get()), [x, y, blend]);
+  useMotionValueEvent(x, "change", draw);
+  useMotionValueEvent(y, "change", draw);
+  useMotionValueEvent(blend, "change", draw);
+
+  const paint = useCallback((look: Look, ink = 1) => {
+    const c = (picture.current ??= document.createElement("canvas"));
+    const unit = 13;
+    c.width = 100 * unit;
+    c.height = TALL * unit;
+    const g = c.getContext("2d");
+    if (g) paintInvoice(g, look, unit, fonts.current, ink);
+    return c;
+  }, []);
+
+  // Set up the drawn lens once the page's fonts are in.
+  const look = useRef<Look>(spell.after);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    let off = false;
+    let observer: ResizeObserver | undefined;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      lensRef.current = null;
+      setGlass("plain");
+    };
+    const style = getComputedStyle(document.documentElement);
+    fonts.current = {
+      sans: `${style.getPropertyValue("--font-sans") || "Inter"}, sans-serif`,
+      display: `${style.getPropertyValue("--font-display") || "Inter"}, sans-serif`,
+    };
+    const { sans, display } = fonts.current;
+    void Promise.all([`400 20px ${sans}`, `600 20px ${sans}`, `700 20px ${sans}`, `700 20px ${display}`].map((f) => document.fonts.load(f)))
+      .catch(() => null)
+      .then(() => {
+        if (off) return;
+        const lens = createLens(el, [-ROOM, -ROOM], [100 + 2 * ROOM, TALL + 2 * ROOM], LENS / 2);
+        if (!lens) return setGlass("plain");
+        lensRef.current = lens;
+        lens.resize();
+        lens.show(paint(look.current));
+        draw();
+        observer = new ResizeObserver(() => {
+          lens.resize();
+          draw();
+        });
+        observer.observe(el);
+        el.addEventListener("webglcontextlost", lost);
+        // It slides in over the page from the lower right as it fades up.
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          x.jump(x.get() + 13);
+          y.jump(y.get() + 17);
+          x.set(cx.get());
+          y.set(cy.get());
+        }
+        setGlass("drawn");
+      });
+    return () => {
+      off = true;
+      observer?.disconnect();
+      el.removeEventListener("webglcontextlost", lost);
+      lensRef.current?.end();
+      lensRef.current = null;
+    };
+  }, [draw, paint, x, y, cx, cy]);
+
+  // A new spell: the page under the glass turns into the next one as the lens travels.
+  useEffect(() => {
+    if (look.current === spell.after) return;
+    look.current = spell.after;
+    const lens = lensRef.current;
+    if (!lens) return;
+    const signing = spell.after === "signed" && !reduce;
+    lens.show(paint(spell.after, signing ? 0 : 1));
     if (reduce) {
-      x.jump(nx);
-      y.jump(ny);
+      blend.jump(1);
+      draw();
+      return;
     }
-  }
+    blend.jump(0);
+    const turn = animate(blend, 1, { duration: 0.45, ease: "easeInOut" });
+    // The signature writes itself once the lens has nearly arrived.
+    const pen = signing
+      ? animate(0, 1, {
+          duration: 1.5,
+          delay: 0.55,
+          ease: [0.45, 0.05, 0.45, 0.98],
+          onUpdate: (v) => {
+            lens.update(paint("signed", v));
+            draw();
+          },
+        })
+      : null;
+    return () => {
+      turn.stop();
+      pen?.stop();
+    };
+  }, [spell.after, reduce, blend, draw, paint]);
+
+  const moveTo = useCallback(
+    ([nx, ny]: readonly [number, number]) => {
+      cx.set(nx);
+      cy.set(ny);
+      if (reduce) {
+        x.jump(nx);
+        y.jump(ny);
+      }
+    },
+    [cx, cy, x, y, reduce]
+  );
 
   useEffect(() => {
     if (reduce || held || stopped || step >= SPELLS.length) return;
@@ -238,11 +240,10 @@ export function SpellLens({ className }: { className?: string }) {
       const next = (index + 1) % SPELLS.length;
       setStep((s) => s + 1);
       setIndex(next);
-      cx.set(SPELLS[next].at[0]);
-      cy.set(SPELLS[next].at[1]);
+      moveTo(SPELLS[next].at);
     }, SHOW_MS);
     return () => clearTimeout(id);
-  }, [reduce, held, stopped, step, index, cx, cy]);
+  }, [reduce, held, stopped, step, index, moveTo]);
 
   /** The pointer's place on the sheet, kept near enough that the lens never leaves it. */
   function follow(e: React.PointerEvent) {
@@ -256,16 +257,16 @@ export function SpellLens({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[24rem]", className)}>
+    <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[22.5rem]", className)}>
       <div className="relative">
         {/* The pile the invoice sits on. */}
-        <span aria-hidden className="absolute inset-0 rotate-[5deg] rounded-md bg-[#E9E4D8] shadow-xl shadow-indigo-900/25" />
-        <span aria-hidden className="absolute inset-0 -rotate-[3.5deg] rounded-md bg-stone-50 shadow-lg shadow-indigo-900/20" />
+        <span aria-hidden className="pile absolute inset-0 rotate-[4.6deg] rounded-[3px] bg-[#EDE7DA]" />
+        <span aria-hidden className="pile absolute inset-0 -rotate-[3.2deg] rounded-[3px] bg-[#F8F4EA]" />
 
         <div
           ref={sheet}
           aria-hidden
-          className="relative [container-type:inline-size]"
+          className="relative cursor-none [container-type:inline-size]"
           onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
           onPointerMove={(e) => e.pointerType === "mouse" && follow(e)}
           onPointerLeave={(e) => {
@@ -274,16 +275,24 @@ export function SpellLens({ className }: { className?: string }) {
             moveTo(spell.at);
           }}
         >
-          <div className="relative rounded-md shadow-2xl shadow-indigo-900/40" style={{ height: `${TALL}cqw` }}>
+          <div className="pile relative rounded-[0.9cqw]" style={{ height: `${TALL}cqw` }}>
             <Invoice look="page" />
             <span className={cn("absolute inset-0 transition-opacity duration-slow", spell.base === "photo" ? "opacity-100" : "opacity-0")}>
               <Invoice look="photo" />
             </span>
           </div>
 
+          <canvas
+            ref={canvas}
+            className={cn("pointer-events-none absolute max-w-none transition-opacity duration-500 ease-out", glass === "drawn" ? "opacity-100" : "opacity-0")}
+            style={{ left: `${-ROOM}cqw`, top: `${-ROOM}cqw`, width: `${100 + 2 * ROOM}cqw`, height: `${TALL + 2 * ROOM}cqw` }}
+          />
+
+          {/* What a finger takes hold of; without WebGL, also the plain lens. */}
           <motion.div
-            className="absolute left-0 top-0 cursor-grab touch-none rounded-full active:cursor-grabbing"
-            style={{ width: `${LENS}cqw`, height: `${LENS}cqw`, transform: lens }}
+            data-lens
+            className="absolute left-0 top-0 touch-none rounded-full"
+            style={{ width: `${LENS}cqw`, height: `${LENS}cqw`, transform: place }}
             onPointerDown={(e) => {
               if (e.pointerType === "mouse") return;
               e.currentTarget.setPointerCapture(e.pointerId);
@@ -293,62 +302,30 @@ export function SpellLens({ className }: { className?: string }) {
               if (e.pointerType !== "mouse" && e.currentTarget.hasPointerCapture(e.pointerId)) follow(e);
             }}
           >
-            <span className="absolute inset-0 rounded-full shadow-[0_18px_36px_-10px_rgb(16_23_95/0.55),0_3px_8px_rgb(16_23_95/0.25)]" />
-            <Through key={`${spell.id}-rim`} look={spell.after} x={x} y={y} zoom={RIM_ZOOM} />
-            <Through
-              key={spell.id}
-              look={spell.after}
-              x={x}
-              y={y}
-              zoom={ZOOM}
-              className="[mask-image:radial-gradient(closest-side,#000_90%,transparent_95%)]"
-            />
-            {/* The glass: a bright rim, light caught above, colour split at the edge. */}
-            <span className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,transparent_84%,rgb(126_154_255/0.22)_94%,rgb(236_126_101/0.3)_98%,rgb(252_208_144/0.5))]" />
-            <span className="absolute inset-0 rounded-full shadow-[inset_0_0_0_0.5cqw_rgb(255_255_255/0.95),inset_0_1.6cqw_2.4cqw_rgb(255_255_255/0.75),inset_0_-2cqw_3.6cqw_rgb(58_79_209/0.18)]" />
-            <span className="absolute left-[18%] top-[5.5%] h-[11%] w-[40%] -rotate-[25deg] rounded-[50%] bg-[linear-gradient(180deg,rgb(255_255_255/0.7),rgb(255_255_255/0.05))]" />
+            {glass === "plain" && <PlainLens look={spell.after} x={x} y={y} />}
           </motion.div>
         </div>
 
-        <div aria-hidden className="pointer-events-none absolute -left-[19%] -top-[24%] w-[43%] -rotate-[19deg]">
-          <div className="origin-bottom drop-shadow-[0_10px_10px_rgb(16_23_95/0.35)] motion-safe:animate-wobble-slow">
-            <HatArt className="block w-full" />
+        <div aria-hidden className="pointer-events-none absolute -left-[21%] -top-[27.5%] w-[48%] -rotate-[13deg]">
+          {/* Put on once, as the page opens; then it only sways. */}
+          <div className="origin-bottom motion-safe:animate-hat-on">
+            <div className="origin-bottom motion-safe:animate-wobble-slow">
+              <HatArt shadow />
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="relative -mx-6 mt-8 flex flex-col items-center gap-2 sm:-mx-10">
-        <div role="group" aria-label="See the page after a spell" className="glass-night flex max-w-full rounded-full p-1">
-          {SPELLS.map((s, i) => {
-            const on = i === index;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => {
-                  setStopped(true);
-                  setIndex(i);
-                  moveTo(s.at);
-                }}
-                className={cn(
-                  "relative flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold transition-colors duration-200 max-[359px]:px-2 sm:px-4 sm:text-sm",
-                  on ? "text-indigo-900" : "text-white hover:text-amber-200"
-                )}
-              >
-                {on && (
-                  <motion.span
-                    layoutId="spell-pip"
-                    className="absolute inset-0 bg-amber-200"
-                    style={{ borderRadius: 9999 }}
-                    transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
-                  />
-                )}
-                <span className="relative">{s.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="relative -mx-6 mt-10 flex flex-col items-center gap-3 sm:-mx-10">
+        <SpellTabs
+          index={index}
+          reduce={!!reduce}
+          onPick={(i) => {
+            setStopped(true);
+            setIndex(i);
+            moveTo(SPELLS[i].at);
+          }}
+        />
         <Link
           href={`/tools/${spell.tool}`}
           className="glass-night group inline-flex min-h-11 items-center gap-1.5 rounded-full px-5 text-sm font-semibold text-white transition-colors duration-200 hover:text-amber-200"
@@ -358,5 +335,100 @@ export function SpellLens({ className }: { className?: string }) {
         </Link>
       </div>
     </div>
+  );
+}
+
+const TAB =
+  "flex h-11 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold max-[359px]:px-2 sm:px-4 sm:text-sm";
+
+/**
+ * The spells' buttons. The chosen one's amber pill is a window onto a second,
+ * dark-lettered copy of the row: as it slides, each letter changes colour
+ * exactly where the pill's edge crosses it, so no label is ever lost.
+ */
+function SpellTabs({ index, reduce, onPick }: { index: number; reduce: boolean; onPick: (i: number) => void }) {
+  const row = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState(false);
+  const l = useMotionValue(0);
+  const r = useMotionValue(0);
+  const left = useSpring(l, SPRING_LAYOUT);
+  const right = useSpring(r, SPRING_LAYOUT);
+  const clipPath = useMotionTemplate`inset(0px ${right}px 0px ${left}px round 9999px)`;
+
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const place = (jump: boolean) => {
+      const tab = el.children[index] as HTMLElement | undefined;
+      if (!tab) return;
+      const [a, b] = [tab.offsetLeft, el.clientWidth - tab.offsetLeft - tab.offsetWidth];
+      if (jump) {
+        l.jump(a);
+        r.jump(b);
+        left.jump(a);
+        right.jump(b);
+      } else {
+        l.set(a);
+        r.set(b);
+      }
+    };
+    place(reduce || !measured);
+    setMeasured(true);
+    // Only a change of size, not the observer's first call, moves it at once.
+    let first = true;
+    const observer = new ResizeObserver(() => {
+      if (!first) place(true);
+      first = false;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, reduce]);
+
+  return (
+    <div className="glass-night max-w-full rounded-full p-1">
+      <div className="relative">
+        <div ref={row} role="group" aria-label="See the page after a spell" className="relative flex">
+          {SPELLS.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={i === index}
+              onClick={() => onPick(i)}
+              className={cn(TAB, i === index && !measured ? "bg-amber-200 text-indigo-900" : "text-white transition-colors duration-200", i !== index && "hover:text-amber-200")}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {measured && (
+          <motion.div aria-hidden className="pointer-events-none absolute inset-0 flex bg-amber-200 text-indigo-900 forced-colors:hidden" style={{ clipPath }}>
+            {SPELLS.map((s) => (
+              <span key={s.id} className={TAB}>
+                {s.label}
+              </span>
+            ))}
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A lens in plain HTML, for browsers without WebGL. */
+function PlainLens({ look, x, y }: { look: Look; x: ReturnType<typeof useSpring>; y: ReturnType<typeof useSpring> }) {
+  const tx = useTransform(x, (v) => LENS / 2 - ZOOM * v);
+  const ty = useTransform(y, (v) => LENS / 2 - ZOOM * v);
+  const transform = useMotionTemplate`translate(${tx}cqw, ${ty}cqw) scale(${ZOOM})`;
+  return (
+    <>
+      <span className="absolute inset-0 rounded-full shadow-[3.4cqw_5.3cqw_6cqw_rgb(14_18_76/0.36),0.8cqw_1.4cqw_1.4cqw_rgb(14_18_76/0.3)]" />
+      <span className="absolute inset-[1cqw] block overflow-hidden rounded-full">
+        <motion.span className="absolute -left-[1cqw] -top-[1cqw] block origin-top-left" style={{ width: "100cqw", height: `${TALL}cqw`, transform }}>
+          <Invoice look={look} />
+        </motion.span>
+      </span>
+      <span className="absolute inset-0 rounded-full border-[1.8cqw] border-[#C08A33] shadow-[inset_0.5cqw_0.7cqw_1.2cqw_rgb(16_23_95/0.3)]" />
+    </>
   );
 }

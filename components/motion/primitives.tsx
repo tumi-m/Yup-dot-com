@@ -145,7 +145,7 @@ export function Reveal({
 }
 
 /**
- * Headline that rises in word by word out of a mask. CSS keyframes on
+ * Headline that settles into place word by word. CSS keyframes on
  * transform only, starting with most of each word showing, so the
  * server-rendered text paints (and counts as painted) from the first frame,
  * and stays put with reduced motion.
@@ -164,7 +164,7 @@ export function WordReveal({
     <span className={className}>
       <span className="sr-only">{text}</span>
       {words.map((word, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.12em] align-bottom" aria-hidden>
+        <span key={i} className="inline-block align-bottom" aria-hidden>
           <span
             className="inline-block motion-safe:animate-rise-mask"
             style={{ animationDelay: `${delay + i * STAGGER_HERO}s` }}

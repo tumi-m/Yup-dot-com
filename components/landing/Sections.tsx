@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TOOLS } from "@/lib/tools";
 import { Reveal, RESIZE_T, STAGGER_HERO, WordReveal } from "@/components/motion/primitives";
-import { Crest, Dusk, Stars } from "@/components/scene/Landscape";
+import { Crest, Dusk, Halo, Stars } from "@/components/scene/Landscape";
 import { HatArt } from "@/components/scene/HatArt";
 import { SpellLens } from "./SpellLens";
 import { HeroJourney } from "./HeroJourney";
@@ -42,7 +42,7 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
       <LayoutGroup>
       {/* The sun sits behind the invoice: from the bottom on phones, where the
           journey above it changes height, and from the top beside it on wide screens. */}
-      <Dusk className="-z-10" stars="h-28 lg:h-44" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[27rem]" />
+      <Dusk className="-z-10" stars="h-28 lg:h-44" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem]" />
       {/* items-start: the headline stays put while the journey changes height. */}
       <div className="container relative grid grid-cols-1 items-start gap-16 pb-24 pt-14 short:pt-6 sm:gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-28 lg:pt-20">
         <div className="min-w-0 text-center lg:pt-6 lg:text-left">
@@ -52,9 +52,9 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
             <WordReveal text={LINE_1} />{" "}
             <span className="sr-only">your PDFs, slides and videos.</span>
             {/* The page's largest text: painted from the first frame and only
-                moved (out of a mask), never faded in. It rises after the words
+                moved, never clipped or faded in. It rises after the words
                 above it, so the headline reads in order. */}
-            <span aria-hidden className="block overflow-hidden pb-[0.12em]">
+            <span aria-hidden className="block">
               <span
                 className="block motion-safe:animate-rise-mask"
                 style={{ animationDelay: `${LINE_1.split(" ").length * STAGGER_HERO}s` }}
@@ -97,7 +97,7 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
         </div>
 
         {/* Below the journey on phones, so it follows the resize too. */}
-        <motion.div layout="position" transition={FOLLOW_T} className="min-w-0 lg:pt-10">
+        <motion.div layout="position" transition={FOLLOW_T} className="min-w-0 lg:pt-8">
           <SpellLens />
         </motion.div>
       </div>
@@ -109,15 +109,18 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
 /** The page's last word: night has fallen on the same hills. */
 export function FinalCta() {
   return (
-    <section className="on-night relative -mb-28 mt-28 bg-indigo-800 pb-40 pt-10 text-center sm:pb-52">
-      <Crest fill="#202E84" shape={1} />
+    <section className="on-night card-stock relative -mb-40 mt-44 bg-indigo-800 pb-48 pt-16 text-center">
+      <Crest fill="#202E84" hill="mid" />
       <Stars />
       <div className="container relative">
         <Reveal>
-          <div className="mx-auto w-32 origin-bottom motion-safe:animate-wobble-slow sm:w-36">
-            <HatArt className="block w-full" />
+          <div className="relative mx-auto w-44 sm:w-52">
+            <Halo className="left-1/2 top-[46%]" />
+            <div className="relative origin-bottom motion-safe:animate-wobble-slow">
+              <HatArt shadow />
+            </div>
           </div>
-          <h2 className="mt-6 text-balance font-display text-5xl font-bold leading-[1.02] sm:text-6xl">
+          <h2 className="relative mt-24 text-balance font-display text-5xl font-bold leading-[1.02] sm:text-6xl">
             Ready to work some magic?
           </h2>
           <Button asChild size="lg" className="mt-9 h-14 rounded-full px-9 text-lg font-semibold">

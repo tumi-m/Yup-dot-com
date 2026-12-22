@@ -32,7 +32,7 @@ export default async function ToolsPage() {
       <main id="main" className="flex-1">
         <section className="relative -mt-[65px] pt-[65px]">
           <MorningAll className="h-full" />
-          <div className="container relative pb-44 pt-10 sm:pb-48 text-center">
+          <div className="container relative pb-60 pt-10 sm:pb-72 text-center">
             <h1 className="font-display text-5xl font-bold sm:text-6xl">
               <WordReveal text="All tools" />
             </h1>

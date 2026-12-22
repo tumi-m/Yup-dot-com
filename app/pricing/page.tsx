@@ -43,7 +43,7 @@ export default async function PricingPage({
     <div className="flex min-h-screen flex-col">
       <MarketingNav isAuthed={!!user} />
       <main id="main" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
-        <Morning hue="indigo" className="h-[560px]" />
+        <Morning hue="indigo" low className="h-[640px]" />
         {/* --enter-after: the cards settle once the heading's last word is on its way. */}
         <div
           className="container relative pb-12 pt-10 sm:pt-14"

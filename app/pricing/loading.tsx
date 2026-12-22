@@ -8,7 +8,7 @@ export default function PricingLoading() {
       <TopProgress />
       <NavSkeleton />
       <main id="main" aria-busy="true" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
-        <Morning hue="indigo" className="h-[560px]" />
+        <Morning hue="indigo" low className="h-[640px]" />
         <div className="container relative pb-12 pt-10 sm:pt-14">
           <Skeleton className="mx-auto h-12 w-80 max-w-full" />
           <div className="mx-auto mt-14 grid max-w-md gap-6 lg:max-w-none lg:grid-cols-3">

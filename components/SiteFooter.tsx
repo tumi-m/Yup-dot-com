@@ -29,8 +29,8 @@ const BOTTOM_LINKS = [
 export function SiteFooter() {
   return (
     // mt: room for the hill it stands on, which rises above its own top edge.
-    <footer className="on-night relative mt-28 bg-indigo-900">
-      <Crest fill={PALETTE.indigo[900]} />
+    <footer className="on-night card-stock relative mt-40 bg-indigo-900">
+      <Crest fill={PALETTE.indigo[900]} light="night" />
       <div className="container pb-10 pt-4 md:pb-14 md:pt-6">
         <div className="grid gap-8 md:grid-cols-4 xl:grid-cols-[1.2fr_repeat(7,1fr)]">
           <div>

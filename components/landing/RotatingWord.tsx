@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { DUR, EASE_OUT, EXIT_T } from "@/components/motion/primitives";
+import { DUR, EASE_OUT} from "@/components/motion/primitives";
 
 /**
  * Cycles through `words` in place. Every word sits in the same grid cell, so
@@ -49,9 +49,9 @@ export function RotatingWord({
         <motion.span
           key={words[index]}
           className={`col-start-1 row-start-1 ${className ?? ""}`}
-          initial={{ y: "60%", opacity: 0 }}
-          animate={{ y: "0%", opacity: 1, transition: { duration: DUR.slow, ease: EASE_OUT, delay: DUR.tap } }}
-          exit={{ y: "-60%", opacity: 0, transition: EXIT_T }}
+          initial={{ y: "28%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1, transition: { duration: DUR.slow, ease: EASE_OUT, delay: 0.05 } }}
+          exit={{ y: "-22%", opacity: 0, transition: { duration: DUR.base, ease: "easeIn" } }}
         >
           {words[index]}
         </motion.span>

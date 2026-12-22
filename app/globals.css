@@ -501,60 +501,78 @@
     box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.28);
   }
 
-  /*
-   * The wizard's sky (components/scene/Landscape.tsx): flat sheets of paper
-   * cut into rough circles, one on another, round a low sun. The inner ones
-   * turn very slowly, so the rings seem to flow; the shadows give them depth.
-   */
-  .sky-ring {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
-    aspect-ratio: 1;
-    box-shadow: 0 0 44px rgb(16 23 95 / 0.34);
+  /* Plain ground of the same card as the hills. */
+  .card-stock {
+    background-image: url(/scenery/grain.webp);
+    background-size: 384px;
   }
-  .hill {
+  /* Sheets of paper lying in front of the scene, and the hat: the same lamp. */
+  .pile {
+    box-shadow: 1px 1.5px 2px rgb(6 9 52 / 0.32), 12px 18px 28px -4px rgb(6 9 52 / 0.38);
+  }
+  .sky-round {
+    overflow: visible;
+    position: absolute;
+    left: 0;
+    top: 0;
+    aspect-ratio: 1;
+    max-width: none;
+    translate: -50% -50%;
+  }
+  /* The hills: drawn at full size whatever the window, so trees never
+     stretch; smaller on phones, moved so the tower shows. */
+  .strip {
+    overflow: visible;
+    --k: 0.74;
     position: absolute;
     left: 50%;
     bottom: 0;
-    width: max(100%, 960px);
-    translate: -50% 0;
-    filter: drop-shadow(0 -5px 9px rgb(16 23 95 / 0.24));
+    width: max(100%, calc(2880px * var(--k)));
+    max-width: none;
+    height: auto;
+    translate: calc(-50% - 252px) 0;
   }
-  .hill-soft {
-    filter: drop-shadow(0 -2px 6px rgb(36 34 28 / 0.09));
+  .strip-low {
+    bottom: -44px;
+  }
+  .strip-lower {
+    bottom: -84px;
+  }
+  .strip-crest-near {
+    bottom: calc(-68px * var(--k));
+  }
+  .strip-crest-mid {
+    bottom: calc(-140px * var(--k));
+  }
+  @media (min-width: 640px) {
+    .strip {
+      --k: 1;
+      /* --stretch picks a part of the strip, as far as its ends allow. */
+      translate: calc(-50% + clamp(min(0px, 50vw - 1440px), var(--stretch, 0px), max(0px, 1440px - 50vw))) 0;
+    }
   }
 }
-@keyframes ring-turn {
-  to { transform: rotate(360deg); }
+/* The sheets settle from slightly closer together, the sun last. */
+@keyframes sheet-open {
+  from { transform: scale(0.9); }
 }
-@keyframes sky-open {
-  from { transform: scale(0.82); }
+/* A slow shift of viewpoint: every sheet moves together, high ones further. */
+@keyframes sway {
+  from { transform: translate3d(calc(var(--z) * -1), calc(var(--z) * -0.35), 0); }
+  to { transform: translate3d(var(--z), calc(var(--z) * 0.35), 0); }
 }
 @keyframes cloud-drift {
-  from { transform: translateX(-6vw); }
-  to { transform: translateX(6vw); }
+  from { transform: translateX(-2.5vw); }
+  to { transform: translateX(2.5vw); }
 }
 @keyframes btn-sheen {
   to { background-position: -40% 0; }
 }
-/* The signature writing itself, inside the lens (components/landing/SpellLens.tsx). */
-@keyframes ink {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-.ink-path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .sky-ring-turn { animation: ring-turn var(--turn) linear infinite; }
-  .sky-ring-back { animation-direction: reverse; }
-  .sky-open { animation: sky-open 1.8s var(--ease-flow) backwards; }
+  .sky-round-open { animation: sheet-open 1.5s var(--ease-flow) var(--at, 0s) backwards; }
+  .sway { animation: sway 11s ease-in-out infinite alternate; }
   .cloud-drift { animation: cloud-drift var(--drift, 60s) ease-in-out infinite alternate; }
   .btn-liquid:hover { animation: btn-sheen 1.1s var(--ease-flow); }
-  .ink-path { animation: ink 1.5s var(--ease-in-out) 0.5s backwards; }
 }
 /* Solid surfaces where transparency is turned down, unsupported or printed. */
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), print {

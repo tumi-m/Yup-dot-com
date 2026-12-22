@@ -98,11 +98,10 @@ const config: Config = {
           from: { opacity: "0", transform: "translateY(var(--rise, 18px))", filter: "blur(6px)" },
           to: { opacity: "1", transform: "none", filter: "blur(0)" },
         },
-        // Transform only, rising out of an overflow mask. It starts with most
-        // of each glyph already showing, so the text is painted (and counted
-        // for LCP, which ignores text fully clipped at first paint) at once.
+        // Titles settle upwards a little. Transform only and never clipped, so
+        // the text is whole, painted and counted for LCP from the first frame.
         "rise-mask": {
-          from: { transform: "translateY(35%)" },
+          from: { transform: "translateY(0.14em)" },
           to: { transform: "none" },
         },
         "rise-soft": {
@@ -138,6 +137,13 @@ const config: Config = {
           "0%, 100%": { transform: "translateY(0)", opacity: "0.4" },
           "50%": { transform: "translateY(-4px)", opacity: "1" },
         },
+        // The hat lands on the page: down, a small give, still.
+        "hat-on": {
+          "0%": { opacity: "0", transform: "translateY(-34px) rotate(7deg)" },
+          "35%": { opacity: "1" },
+          "62%": { transform: "translateY(0) rotate(-2.5deg) scale(1.02, 0.97)" },
+          "100%": { opacity: "1", transform: "none" },
+        },
         wobble: {
           "0%, 100%": { transform: "rotate(-4deg)" },
           "50%": { transform: "rotate(4deg)" },
@@ -169,6 +175,7 @@ const config: Config = {
         bob: "bob 6.5s ease-in-out infinite",
         typing: "typing 0.9s ease-in-out infinite",
         wobble: "wobble 3s ease-in-out infinite",
+        "hat-on": "hat-on 0.75s cubic-bezier(0.3, 0, 0.3, 1) 0.15s backwards",
         "wobble-slow": "wobble 7s ease-in-out infinite",
         // A working-state glyph: CSS, so it keeps turning while the page is busy.
         glyph: "spin 1.6s linear infinite",

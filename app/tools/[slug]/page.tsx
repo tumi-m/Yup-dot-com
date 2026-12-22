@@ -71,7 +71,7 @@ export default async function ToolPage({
       <MarketingNav isAuthed={!!user} />
       {/* The view runs up behind the header, which is clear until the page scrolls. */}
       <main id="main" className="relative -mt-[65px] flex-1 overflow-hidden pt-[65px]">
-        <Morning hue={CATEGORY_HUE[tool.category]} className="h-[520px]" />
+        <Morning hue={CATEGORY_HUE[tool.category]} className="h-[620px]" />
         <div className="container relative pb-10 pt-6">
           <Link
             href="/tools"
