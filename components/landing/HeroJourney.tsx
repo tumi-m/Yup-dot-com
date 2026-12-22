@@ -218,7 +218,7 @@ export function HeroJourney({ tier = "guest" }: { tier?: Tier }) {
         layout
         transition={reduce ? { layout: { duration: 0 } } : PANEL_T}
         style={{ borderRadius: 24 }}
-        className="on-day relative overflow-hidden bg-background text-left shadow-2xl shadow-indigo-900/40"
+        className="on-day relative overflow-hidden bg-background text-left shadow-[inset_1.5px_1.5px_0_rgb(255_255_255/0.95),1px_2px_3px_rgb(6_9_52/0.4),14px_20px_34px_-6px_rgb(6_9_52/0.45)]"
       >
         <motion.div layout="position" transition={reduce ? { layout: { duration: 0 } } : PANEL_T} className="relative p-3 sm:p-4">
           {/* "popLayout": the old view leaves the flow at once, so the panel

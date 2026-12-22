@@ -17,7 +17,7 @@ uniform sampler2D from, to;
 uniform float blend, radius, pixel;
 uniform vec2 centre, origin, size;
 const vec2 PAGE = vec2(100., ${TALL}.);
-const float GLASS = .932, SAG = .20, GAP = .36;
+const float GLASS = .932, SAG = .17, GAP = .26;
 const vec3 LAMP = vec3(-.50, -.60, .62);
 
 vec4 page(vec2 at) {
@@ -56,8 +56,9 @@ void main() {
     outp *= mix(1., .22, smoothstep(1., .9, r));
     vec4 body = vec4(0.);
     float g = r / GLASS;
-    if (g < 1.) {
-      vec2 q = p / GLASS;
+    if (g < 1.03) {
+      g = min(g, .9995);
+      vec2 q = normalize(p + 1e-5) * g;
       float R = (1. + SAG * SAG) / (2. * SAG);
       float up = sqrt(R * R - g * g);
       vec3 n = vec3(q, up) / R;
@@ -71,7 +72,7 @@ void main() {
       vec3 seen = vec3(A.r, B.g, C.b);
       /* No simple lens is sharp to its rim: print there blurs and pales away, so
          a word under the ring fades out instead of breaking into pieces. */
-      float loose = smoothstep(.915, 1., g);
+      float loose = smoothstep(.87, .985, g);
       if (loose > 0.) {
         vec3 sum = seen;
         for (int i = 0; i < 12; i++) {
@@ -86,19 +87,11 @@ void main() {
       float solid = B.a;
       body = vec4(seen * solid + vec3(.80, .86, 1.) * .13 * (1. - solid), solid + .13 * (1. - solid));
 
-      /* What it mirrors: a window with a cross bar, and the pale room at grazing angles. */
-      vec3 m = reflect(vec3(0., 0., -1.), n);
+      vec3 lamp = normalize(LAMP);
       float fres = .04 + .96 * pow(1. - max(n.z, 0.), 5.);
-      vec3 lamp = normalize(LAMP), side = normalize(cross(vec3(0., 1., 0.), lamp)), tall = cross(lamp, side);
-      vec2 w = vec2(dot(m, side), dot(m, tall)) * step(0., dot(m, lamp));
-      vec2 e = smoothstep(vec2(.225, .265), vec2(.205, .245), abs(w));
-      vec2 bar = smoothstep(vec2(.010), vec2(.022), abs(w));
-      float window = e.x * e.y * bar.x * bar.y * step(.1, dot(m, lamp));
-      float shine = window * (.46 - .3 * w.y) + fres * .9;
-      /* And the same window again, faint and upside down, off the flat foot. */
-      vec3 m2 = reflect(vec3(0., 0., -1.), normalize(vec3(-n.xy * .8, n.z)));
-      vec2 w2 = vec2(dot(m2, side), dot(m2, tall));
-      shine += .10 * smoothstep(.2, .15, abs(w2.x)) * smoothstep(.22, .17, abs(w2.y)) * step(.1, dot(m2, lamp));
+      /* The room's one lamp, as a curved streak along the shoulder of the glass that faces it. */
+      float round_ = dot(normalize(q + 1e-4), normalize(lamp.xy));
+      float shine = .50 * exp(-pow((g - .80) / .055, 2.)) * smoothstep(.72, .99, round_) + .16 * exp(-pow((g - .87) / .03, 2.)) * smoothstep(.60, .95, -round_) + fres * .8;
       shine = clamp(shine, 0., 1.);
       body = body * (1. - shine) + vec4(1., .995, .98, 1.) * shine;
       /* The ring's own shadow on the glass, deeper on the side nearest the lamp. */
@@ -116,7 +109,7 @@ void main() {
     brass += vec3(1., .96, .86) * smoothstep(.955, .985, l) * .8;
     /* It mirrors the white page along its lower edges. */
     brass += vec3(.42, .36, .26) * smoothstep(.55, .98, -m.z) * .35 + vec3(.10, .12, .34) * smoothstep(.1, .8, m.y) * .5;
-    float ring = smoothstep(GLASS - aa, GLASS + aa, r);
+    float ring = smoothstep(GLASS - aa * 1.2, GLASS + aa * .4, r);
     body = mix(body, vec4(brass, 1.), ring);
     float edge = smoothstep(1. + aa * .5, 1. - aa * .8, r);
     outp = body * edge + outp * (1. - body.a * edge);
@@ -131,7 +124,8 @@ export interface Lens {
   show(picture: HTMLCanvasElement): void;
   /** Replace the current picture in place (the signature being written). */
   update(picture: HTMLCanvasElement): void;
-  draw(centre: [number, number], blend: number): void;
+  /** `size` is how grown the lens is, 0 to 1. */
+  draw(centre: [number, number], blend: number, size?: number): void;
   end(): void;
 }
 
@@ -163,10 +157,9 @@ export function createLens(canvas: HTMLCanvasElement, origin: [number, number], 
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const at = { blend: u("blend"), centre: u("centre"), pixel: u("pixel") };
+  const at = { blend: u("blend"), centre: u("centre"), pixel: u("pixel"), radius: u("radius") };
   gl.uniform1i(u("from"), 0);
   gl.uniform1i(u("to"), 1);
-  gl.uniform1f(u("radius"), radius);
   gl.uniform2f(u("origin"), ...origin);
   gl.uniform2f(u("size"), ...size);
 
@@ -202,7 +195,8 @@ export function createLens(canvas: HTMLCanvasElement, origin: [number, number], 
     update(picture) {
       fill(current, picture);
     },
-    draw(centre, blend) {
+    draw(centre, blend, grown = 1) {
+      gl.uniform1f(at.radius, radius * Math.max(0.02, grown));
       const scale = canvas.width / size[0];
       gl.uniform1f(at.pixel, 1 / scale);
       gl.uniform2f(at.centre, ...centre);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "motion/react";
@@ -102,6 +102,18 @@ export function NavShell({
   }, [open]);
 
   const dark = overSky && !open;
+  // Night and day never mix: as the page's paper edge passes under the bar,
+  // everything on it changes in one step, with nothing half-way and faint.
+  const wasDark = useRef(dark);
+  useLayoutEffect(() => {
+    if (wasDark.current === dark) return;
+    wasDark.current = dark;
+    const el = headerRef.current;
+    if (!el) return;
+    el.dataset.swap = "";
+    const t = setTimeout(() => delete el.dataset.swap, 60);
+    return () => clearTimeout(t);
+  }, [dark]);
 
   return (
     <>
@@ -109,7 +121,7 @@ export function NavShell({
         ref={headerRef}
         className={cn(
           dark && "on-night",
-          "sticky top-0 z-40 w-full border-b transition-[background-color,border-color,box-shadow] duration-slow ease-out",
+          "sticky top-0 z-40 w-full border-b ",
           open
             ? "border-border bg-background"
             : scrolled
@@ -268,7 +280,7 @@ export function NavShell({
 /** Menu links start once the panel is mostly solid... */
 const LINKS_AFTER = DUR.fast / 2;
 /** The hills at the foot of the sky are paper: the header turns light as they reach it. */
-const SKY_ENDS = 130;
+const SKY_ENDS = 78;
 /** ...and leave before it starts to fade. */
 const LINK_EXIT = { opacity: 0, transition: { duration: DUR.tap, ease: EASE_IN } };
 

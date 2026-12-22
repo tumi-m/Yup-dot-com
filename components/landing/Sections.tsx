@@ -42,9 +42,9 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
       <LayoutGroup>
       {/* The sun sits behind the invoice: from the bottom on phones, where the
           journey above it changes height, and from the top beside it on wide screens. */}
-      <Dusk className="-z-10 md:max-xl:[--stretch:175px]" stars="h-28 lg:h-44" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem] min-[1800px]:top-[28.6rem] min-[1800px]:[--u:72rem]" />
+      <Dusk className="-z-10 md:max-xl:[--stretch:175px]" stars="h-9 lg:h-24" sun="bottom-[25rem] left-1/2 sm:bottom-[28rem] lg:bottom-auto lg:left-[calc(50%+min(24.5vw,22rem))] lg:top-[25.2rem] min-[1800px]:top-[28.6rem] min-[1800px]:[--u:72rem]" />
       {/* items-start: the headline stays put while the journey changes height. */}
-      <div className="container relative grid grid-cols-1 items-start gap-16 pb-24 pt-14 short:pt-6 sm:gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-28 lg:pt-20">
+      <div className="container relative grid grid-cols-1 items-start gap-24 pb-24 pt-14 short:pt-6 sm:gap-20 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:pb-28 lg:pt-20">
         <div className="min-w-0 text-center lg:pt-6 lg:text-left">
           {/* Under 390px the size follows the screen, so the first line stays
               one line and the longest rotating word still fits its mask. */}
@@ -56,10 +56,12 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
                 above it, so the headline reads in order. */}
             <span aria-hidden className="block">
               <span
-                className="block motion-safe:animate-rise-mask"
+                className="block whitespace-nowrap motion-safe:animate-rise-mask"
                 style={{ animationDelay: `${LINE_1.split(" ").length * STAGGER_HERO}s` }}
               >
-                <RotatingWord words={["your PDFs.", "your slides.", "your videos."]} className="text-amber-200" />
+                {/* The same box as the word beside it, so the two share a baseline. */}
+                <span className="inline-block pb-[0.12em] align-bottom text-amber-200">your&nbsp;</span>
+                <RotatingWord words={["PDFs.", "slides.", "videos."]} className="text-amber-200" />
               </span>
             </span>
           </h1>
@@ -80,7 +82,7 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
           >
             <Link
               href="/tools"
-              className="group inline-flex min-h-11 items-center gap-1 rounded-lg font-semibold text-white hover:text-amber-200"
+              className="glass-night group inline-flex min-h-11 items-center gap-1.5 rounded-full px-5 font-semibold text-white transition-colors duration-200 hover:text-amber-200"
             >
               Browse all {TOOLS.length} tools
               <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:duration-150" />
@@ -110,7 +112,7 @@ export function Hero({ isAuthed, tier = "guest" }: { isAuthed: boolean; tier?: T
 export function FinalCta() {
   return (
     <section className="on-night card-stock relative -mb-40 mt-44 bg-indigo-800 pb-48 pt-16 text-center">
-      <Crest fill="#202E84" hill="mid" />
+      <Crest fill="#202E84" hill="mid" stretch={-420} />
       <Stars />
       <div className="container relative">
         <Reveal>

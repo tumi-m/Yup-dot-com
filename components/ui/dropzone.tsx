@@ -117,7 +117,7 @@ export function ToolDropzone({
       {...handlers}
       className={cn(
         // A sheet of paper with a cutting line just inside its edge.
-        "group relative overflow-hidden rounded-3xl border-2 border-transparent bg-card p-10 text-center shadow-xl shadow-graphite-900/10 outline-dashed outline-2 -outline-offset-[14px] transition-[outline-color,background-color] duration-150",
+        "group relative overflow-hidden rounded-3xl border-2 border-transparent bg-card p-10 text-center card-lift outline-dashed outline-2 -outline-offset-[14px] transition-[outline-color,background-color] duration-150",
         over ? "bg-indigo-50 outline-primary" : "outline-graphite-300 hover:outline-primary/60",
         className
       )}
@@ -168,7 +168,7 @@ export function Dropzone({
     <div
       className={cn(
         // The same sheet with a cutting line as ToolDropzone.
-        "flex flex-col items-center justify-center gap-4 rounded-3xl border-2 border-transparent bg-card px-6 py-12 text-center shadow-xl shadow-graphite-900/10 outline-dashed outline-2 -outline-offset-[14px] transition-[outline-color,background-color] duration-150",
+        "flex flex-col items-center justify-center gap-4 rounded-3xl border-2 border-transparent bg-card px-6 py-12 text-center card-lift outline-dashed outline-2 -outline-offset-[14px] transition-[outline-color,background-color] duration-150",
         dragging ? "bg-indigo-50 outline-primary" : "outline-graphite-300 hover:outline-primary/60",
         className
       )}

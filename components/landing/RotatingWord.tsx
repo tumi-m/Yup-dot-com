@@ -7,8 +7,8 @@ import { DUR, EASE_OUT} from "@/components/motion/primitives";
 /**
  * Cycles through `words` in place. Every word sits in the same grid cell, so
  * the box is always as wide as the longest one and nothing around it reflows
- * when the word changes. The old word leaves upward quickly while the new
- * one rises in. Stops after a couple of rounds (and never starts with reduced
+ * when the word changes. The old word is drawn up out of the box, whole and
+ * solid, and only then does the next rise into it: never two at once. Stops after a couple of rounds (and never starts with reduced
  * motion), landing back on the first word.
  */
 export function RotatingWord({
@@ -36,7 +36,7 @@ export function RotatingWord({
 
   return (
     <span
-      className="relative inline-grid justify-items-center overflow-hidden whitespace-nowrap pb-[0.12em] align-bottom lg:justify-items-start"
+      className="relative inline-grid justify-items-start overflow-hidden whitespace-nowrap pb-[0.12em] align-bottom"
       aria-hidden
     >
       {/* Sizers: hold the width of the longest word. */}
@@ -45,13 +45,13 @@ export function RotatingWord({
           {w}
         </span>
       ))}
-      <AnimatePresence initial={false}>
+      <AnimatePresence initial={false} mode="wait">
         <motion.span
           key={words[index]}
           className={`col-start-1 row-start-1 ${className ?? ""}`}
-          initial={{ y: "28%", opacity: 0 }}
-          animate={{ y: "0%", opacity: 1, transition: { duration: DUR.slow, ease: EASE_OUT, delay: 0.05 } }}
-          exit={{ y: "-22%", opacity: 0, transition: { duration: DUR.base, ease: "easeIn" } }}
+          initial={{ y: "105%" }}
+          animate={{ y: "0%", transition: { duration: DUR.slow, ease: EASE_OUT } }}
+          exit={{ y: "-105%", transition: { duration: 0.17, ease: [0.5, 0, 0.9, 0.4] } }}
         >
           {words[index]}
         </motion.span>

@@ -11,7 +11,7 @@ import type { BillingSummary } from "@/lib/billing";
 import { startCheckout, useResetOnReturn, type CheckoutRequest } from "@/components/BillingClient";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence } from "motion/react";
-import { InlineError, STAGGER_HERO, staggerDelay, useAmbient } from "@/components/motion/primitives";
+import { InlineError, STAGGER_HERO, staggerDelay } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
 import type { PlanId } from "@/lib/types";
 import { pricingReturn, signupHref } from "@/components/auth-redirect";
@@ -36,8 +36,6 @@ export function PricingCards({
   /** A failed checkout, shown in the card whose button was pressed. */
   const [error, setError] = useState<{ plan: PlanId; message: string } | null>(null);
   useResetOnReturn(() => setLoading(null));
-  // The turning ring on the recommended plan stops while it is offscreen.
-  const ring = useAmbient<HTMLDivElement>();
   // On tester access with nothing paid, Free is what comes once all of it
   // has ended: say when.
   const fallsBackOn =
@@ -87,19 +85,16 @@ export function PricingCards({
             // its negative margins (the card's own would only squeeze it).
             <div key={plan.id} className={cn("motion-safe:animate-rise-soft", plan.highlighted && "lg:-my-3")} style={{ animationDelay: `calc(var(--enter-after, 0s) + ${staggerDelay(i, STAGGER_HERO)}s)` }}>
               <div
-                ref={plan.highlighted ? ring : undefined}
                 className={cn(
                   "relative flex h-full flex-col rounded-3xl p-8",
                   plan.highlighted
                     ? // The recommended plan is a piece of the night sky.
-                      "on-night border border-transparent bg-card shadow-2xl shadow-indigo-900/40 lg:py-11"
+                      "on-night bg-card shadow-[inset_1px_1px_0_rgb(255_255_255/0.22),1px_2px_3px_rgb(6_9_52/0.3),16px_24px_38px_-12px_rgb(6_9_52/0.45)] lg:py-11"
                     : "paper-card"
                 )}
               >
                 {plan.highlighted && (
                   <>
-                    {/* Gradient border: a painted layer turns behind a 1px mask. */}
-                    <span aria-hidden className="pricing-ring" />
                     <span className="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
                       Most popular
                     </span>

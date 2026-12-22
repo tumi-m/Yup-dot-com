@@ -18,18 +18,18 @@ import { createLens, type Lens } from "./lens-gl";
  */
 
 /** The lens across, ring and all. */
-const LENS = 54;
+const LENS = 58;
 /** How much the plain lens magnifies, where the drawn one can't be. */
-const ZOOM = 1.12;
+const ZOOM = 1.08;
 /** How far the lens's canvas reaches past the sheet on every side. */
 const ROOM = 34;
 
 const SPELLS: { id: string; label: string; tool: string; name: string; base: Look; after: Look; at: [number, number] }[] = [
-  { id: "excel", label: "Excel", tool: "pdf-to-excel", name: "PDF to Excel", base: "page", after: "excel", at: [68, 80.5] },
-  { id: "sign", label: "Sign", tool: "sign-pdf", name: "Fill & Sign PDF", base: "page", after: "signed", at: [69, 103] },
-  { id: "redact", label: "Redact", tool: "redact-pdf", name: "Redact PDF", base: "page", after: "redacted", at: [32, 40] },
-  { id: "translate", label: "Translate", tool: "translate-pdf", name: "Translate PDF", base: "page", after: "french", at: [32, 71] },
-  { id: "scan", label: "Scan", tool: "scan-to-pdf", name: "Scan to PDF", base: "photo", after: "page", at: [32, 38] },
+  { id: "excel", label: "Excel", tool: "pdf-to-excel", name: "PDF to Excel", base: "page", after: "excel", at: [65, 80] },
+  { id: "sign", label: "Sign", tool: "sign-pdf", name: "Fill & Sign PDF", base: "page", after: "signed", at: [66, 102] },
+  { id: "redact", label: "Redact", tool: "redact-pdf", name: "Redact PDF", base: "page", after: "redacted", at: [34, 41] },
+  { id: "translate", label: "Translate", tool: "translate-pdf", name: "Translate PDF", base: "page", after: "french", at: [34, 71] },
+  { id: "scan", label: "Scan", tool: "scan-to-pdf", name: "Scan to PDF", base: "photo", after: "page", at: [34, 40] },
 ];
 
 /** The invoice in HTML. */
@@ -104,6 +104,10 @@ export function SpellLens({ className }: { className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const lensRef = useRef<Lens | null>(null);
   const picture = useRef<HTMLCanvasElement | null>(null);
+  /** The hat's picture is in, so it can be dropped on; `hatOn` settles once it has landed. */
+  const [hatIn, setHatIn] = useState(false);
+  const hat = useRef<HTMLDivElement>(null);
+  const hatOn = useRef<Promise<void> | null>(null);
   const fonts = useRef({ sans: "sans-serif", display: "sans-serif" });
   const spell = SPELLS[index];
 
@@ -112,14 +116,17 @@ export function SpellLens({ className }: { className?: string }) {
   const x = useSpring(cx, LENS_SPRING);
   const y = useSpring(cy, LENS_SPRING);
   const blend = useMotionValue(1);
+  /** It comes out of the hat small and grows to size on the way down. */
+  const grown = useMotionValue(1);
   const left = useTransform(x, (v) => v - LENS / 2);
   const top = useTransform(y, (v) => v - LENS / 2);
   const place = useMotionTemplate`translate(${left}cqw, ${top}cqw)`;
 
-  const draw = useCallback(() => lensRef.current?.draw([x.get(), y.get()], blend.get()), [x, y, blend]);
+  const draw = useCallback(() => lensRef.current?.draw([x.get(), y.get()], blend.get(), grown.get()), [x, y, blend, grown]);
   useMotionValueEvent(x, "change", draw);
   useMotionValueEvent(y, "change", draw);
   useMotionValueEvent(blend, "change", draw);
+  useMotionValueEvent(grown, "change", draw);
 
   const paint = useCallback((look: Look, ink = 1) => {
     const c = (picture.current ??= document.createElement("canvas"));
@@ -129,6 +136,22 @@ export function SpellLens({ className }: { className?: string }) {
     const g = c.getContext("2d");
     if (g) paintInvoice(g, look, unit, fonts.current, ink);
     return c;
+  }, []);
+
+  useEffect(() => {
+    const img = hat.current?.querySelector("img");
+    const drops = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches;
+    hatOn.current = new Promise((landed) => {
+      const go = () => {
+        setHatIn(true);
+        setTimeout(landed, drops ? 620 : 0);
+      };
+      if (!img || img.complete) go();
+      else {
+        img.addEventListener("load", go, { once: true });
+        img.addEventListener("error", go, { once: true });
+      }
+    });
   }, []);
 
   // Set up the drawn lens once the page's fonts are in.
@@ -151,6 +174,7 @@ export function SpellLens({ className }: { className?: string }) {
     const { sans, display } = fonts.current;
     void Promise.all([`400 20px ${sans}`, `600 20px ${sans}`, `700 20px ${sans}`, `700 20px ${display}`].map((f) => document.fonts.load(f)))
       .catch(() => null)
+      .then(() => hatOn.current)
       .then(() => {
         if (off) return;
         const lens = createLens(el, [-ROOM, -ROOM], [100 + 2 * ROOM, TALL + 2 * ROOM], LENS / 2);
@@ -165,12 +189,15 @@ export function SpellLens({ className }: { className?: string }) {
         });
         observer.observe(el);
         el.addEventListener("webglcontextlost", lost);
-        // It slides in over the page from the lower right as it fades up.
+        // Out of the hat (which lies over the canvas and hides the start), solid
+        // all the way, growing as it swings down to its place.
         if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          x.jump(x.get() + 13);
-          y.jump(y.get() + 17);
+          x.jump(5);
+          y.jump(-9);
+          grown.jump(0.06);
           x.set(cx.get());
           y.set(cy.get());
+          animate(grown, 1, { type: "spring", stiffness: 70, damping: 13, mass: 1 });
         }
         setGlass("drawn");
       });
@@ -181,7 +208,7 @@ export function SpellLens({ className }: { className?: string }) {
       lensRef.current?.end();
       lensRef.current = null;
     };
-  }, [draw, paint, x, y, cx, cy]);
+  }, [draw, paint, x, y, cx, cy, grown]);
 
   // A new spell: the page under the glass turns into the next one as the lens travels.
   useEffect(() => {
@@ -284,7 +311,7 @@ export function SpellLens({ className }: { className?: string }) {
 
           <canvas
             ref={canvas}
-            className={cn("pointer-events-none absolute max-w-none transition-opacity duration-500 ease-out", glass === "drawn" ? "opacity-100" : "opacity-0")}
+            className={cn("pointer-events-none absolute max-w-none ", glass !== "drawn" && "invisible")}
             style={{ left: `${-ROOM}cqw`, top: `${-ROOM}cqw`, width: `${100 + 2 * ROOM}cqw`, height: `${TALL + 2 * ROOM}cqw` }}
           />
 
@@ -308,7 +335,7 @@ export function SpellLens({ className }: { className?: string }) {
 
         <div aria-hidden className="pointer-events-none absolute -left-[21%] -top-[27.5%] w-[48%] -rotate-[13deg]">
           {/* Put on once, as the page opens; then it only sways. */}
-          <div className="origin-bottom motion-safe:animate-hat-on">
+          <div ref={hat} className={cn("origin-bottom", hatIn ? "lg:motion-safe:animate-hat-on" : "lg:motion-safe:invisible")}>
             <div className="origin-bottom motion-safe:animate-wobble-slow">
               <HatArt shadow />
             </div>

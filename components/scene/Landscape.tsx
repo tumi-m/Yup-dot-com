@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { preload } from "react-dom";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "motion/react";
 import { RESIZE_T, useAmbient } from "@/components/motion/primitives";
 import { PALETTE } from "@/lib/palette";
 import type { ToolHue } from "@/lib/tools";
 import { cn } from "@/lib/utils";
-import { CLOUDS, FAR, GROUND, MID, NEAR, ROUNDS, STRIP, TOWER, TOWER_LIGHTS, TOWER_SHADOW } from "./shapes";
+import { CLOUDS, FAR, FAR_TREES, GROUND, MID, MID_TREES, NEAR, NEAR_TREES, ROUNDS, STRIP, TOWER, TOWER_LIGHTS, TOWER_SHADOW } from "./shapes";
 
 /*
  * The product's scenery: sheets of card, cut by knife and stacked. One lamp
@@ -29,34 +30,48 @@ import { CLOUDS, FAR, GROUND, MID, NEAR, ROUNDS, STRIP, TOWER, TOWER_LIGHTS, TOW
 const DEPTH = { night: [0.3, 0.62], day: [0.1, 0.17] } as const;
 type Light = keyof typeof DEPTH;
 
-/** One sheet: its shadows, the lit hair of its cut edge, its colour and its grain. */
-function Sheet({ d, fill, light, lit, soft, box, grain, sheen, unit = 1 }: {
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * One sheet: its shadows, its colour, its grain, and its relief: a picture of
+ * faint white and black that rounds the cut edge, lit where it faces the lamp
+ * (scripts/draw-scenery.mjs), and so works over any colour.
+ */
+function Sheet({ d, fill, light, soft, box, relief, reliefBox, grain, sheen, unit = 1, under }: {
   d: string;
   fill: string;
   light: Light;
-  /** How bright the cut edge facing the lamp is, 0 to 1. */
-  lit: number;
   /** The soft shadow's picture and where it lies. */
   soft?: string;
-  box?: { x: number; y: number; w: number; h: number };
+  box?: Box;
+  relief?: string;
+  reliefBox?: Box;
   /** The grain's pattern, if it has any. */
   grain?: string;
   sheen?: boolean;
   /** Drawing units to a pixel on screen. */
   unit?: number;
+  /** Card behind this sheet that shares its shadow and relief: [outline, colour]. */
+  under?: [string, string];
 }) {
   const [near, far] = DEPTH[light];
   const move = (x: number, y: number) => `translate(${+(x * unit).toFixed(2)} ${+(y * unit).toFixed(2)})`;
+  /** Everything of this sheet's, back to front. */
+  const all = under ? [under[0], d] : [d];
   return (
     <>
       {soft && box && <image href={`/scenery/shadows/${soft}.webp`} x={box.x} y={box.y} width={box.w} height={box.h} opacity={far} preserveAspectRatio="none" />}
-      <path d={d} fill="#050720" opacity={near * 0.4} transform={move(2.6, 3.8)} />
-      <path d={d} fill="#050720" opacity={near * 0.7} transform={move(1.5, 2.2)} />
-      <path d={d} fill="#050720" opacity={near} transform={move(0.7, 1)} />
-      {lit > 0 && <path d={d} fill={sheen ? "url(#paper-lit)" : "#fff"} opacity={lit} transform={move(-0.7, -0.9)} />}
+      {all.map((o, i) => (
+        <g key={i} fill="#050720">
+          <path d={o} opacity={near * 0.4} transform={move(2.6, 3.8)} />
+          <path d={o} opacity={near * 0.8} transform={move(1.2, 1.8)} />
+        </g>
+      ))}
+      {under && <path d={under[0]} fill={under[1]} />}
       <path d={d} fill={fill} />
       {sheen && <path d={d} fill="url(#paper-light)" />}
-      {grain && <path d={d} fill={`url(#${grain})`} />}
+      {grain && all.map((o, i) => <path key={i} d={o} fill={`url(#${grain})`} />)}
+      {relief && reliefBox && <image href={`/scenery/relief/${relief}.webp`} x={reliefBox.x} y={reliefBox.y} width={reliefBox.w} height={reliefBox.h} />}
     </>
   );
 }
@@ -72,28 +87,54 @@ function Grain({ id, size = 384 }: { id: string; size?: number }) {
 
 const WHOLE = { x: 0, y: 0, w: STRIP.w, h: STRIP.h };
 
+/** The hills, by name: [outline, the trees tucked behind it]. */
+const HILL = { far: [FAR, FAR_TREES], mid: [MID, MID_TREES], near: [NEAR, NEAR_TREES], ground: [GROUND, ""] } as const;
+
 /** One of the hills: a long strip, its middle at the middle of the window. */
-function Strip({ d, fill, light, lit = 0, soft, box = WHOLE, lights, plain, className }: {
-  d: string;
+function Strip({ hill, fill, trees, light, className }: {
+  hill: keyof typeof HILL;
   fill: string;
+  /** The trees' card, a shade off the hill's own. */
+  trees?: string;
   light: Light;
-  lit?: number;
-  soft?: string;
-  box?: { x: number; y: number; w: number; h: number };
-  lights?: string;
-  /** Without grain, where it runs on into the page. */
-  plain?: boolean;
   className?: string;
 }) {
+  const [d, behind] = HILL[hill];
+  const plain = hill === "ground";
   return (
     <svg viewBox={`0 0 ${STRIP.w} ${STRIP.h}`} className={cn("strip", className)}>
-      <Sheet d={d} fill={fill} light={light} lit={lit} soft={soft} box={box} grain={plain ? undefined : "paper-grain"} />
-      {lights && <path d={lights} fill={PALETTE.amber[200]} />}
+      <Sheet
+        d={d} fill={fill} light={light} under={trees && behind ? [behind, trees] : undefined}
+        soft={plain ? undefined : hill} box={WHOLE} relief={hill} reliefBox={WHOLE}
+        // The ground has no grain: it runs on into the page.
+        grain={plain ? undefined : "paper-grain"}
+      />
+    </svg>
+  );
+}
+
+/** The wizard's tower, stacked from its pieces, on the strip it shares with the middle hill. */
+function Tower() {
+  const box = TOWER_SHADOW;
+  return (
+    <svg viewBox={`0 0 ${STRIP.w} ${STRIP.h}`} className="strip max-xl:hidden">
+      <image href="/scenery/shadows/tower.webp" x={box.x} y={box.y} width={box.w} height={box.h} opacity={DEPTH.night[1]} />
+      {TOWER.map(([roof, d], i) => (
+        <path key={i} d={d} fill={roof ? PALETTE.coral[600] : "#27359A"} />
+      ))}
+      {/* Windows are holes: dark at the lip nearest the lamp, lamplight further in. */}
+      <path d={TOWER_LIGHTS} fill="#7A4A12" />
+      <path d={TOWER_LIGHTS} fill={PALETTE.amber[200]} transform="translate(0.9 1.3)" clipPath="url(#tower-panes)" />
+      <clipPath id="tower-panes">
+        <path d={TOWER_LIGHTS} />
+      </clipPath>
+      <image href="/scenery/relief/tower.webp" x={box.x} y={box.y} width={box.w} height={box.h} />
     </svg>
   );
 }
 
 const ROUND_BOX = { x: -60, y: -60, w: 1120, h: 1120 };
+const ROUND = { x: 0, y: 0, w: 1000, h: 1000 };
 
 type Tilt = { x: MotionValue<number>; y: MotionValue<number> };
 
@@ -210,7 +251,7 @@ function Ring({ i, className }: { i: number; className?: string }) {
       <defs>
         <Grain id={`grain-${i}`} size={(384 / size) * 1.05} />
       </defs>
-      <Sheet d={ROUNDS[i]} fill={color} light="night" lit={i < STILL ? 0.22 : 0.5} soft={`round-${i}`} box={ROUND_BOX} grain={`grain-${i}`} sheen unit={1.05 / size} />
+      <Sheet d={ROUNDS[i]} fill={color} light="night" soft={`round-${i}`} box={ROUND_BOX} relief={`round-${i}`} reliefBox={ROUND} grain={`grain-${i}`} sheen unit={1.05 / size} />
     </svg>
   );
 }
@@ -244,7 +285,7 @@ function Cloud({ index, fill, className }: { index: number; fill: string; classN
   const [w, h, d] = CLOUDS[index];
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className={cn("absolute overflow-visible", className)}>
-      <Sheet d={d} fill={fill} light="night" lit={0.6} soft={`cloud-${index}`} box={{ x: -40, y: -40, w: w + 80, h: h + 80 }} grain="paper-grain" />
+      <Sheet d={d} fill={fill} light="night" soft={`cloud-${index}`} box={{ x: -40, y: -40, w: w + 80, h: h + 80 }} relief={`cloud-${index}`} reliefBox={{ x: 0, y: 0, w, h }} grain="paper-grain" />
     </svg>
   );
 }
@@ -260,12 +301,6 @@ function Paint() {
           <stop offset="0" stopColor="#fff" stopOpacity="0.09" />
           <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
           <stop offset="1" stopColor="#050720" stopOpacity="0.1" />
-        </linearGradient>
-        {/* A round sheet's cut edge: bright where it faces the lamp, gone by its sides. */}
-        <linearGradient id="paper-lit" x1="0.1" y1="0" x2="0.62" y2="0.72">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="0.5" stopColor="#fff" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
       </defs>
     </svg>
@@ -285,7 +320,7 @@ function Sink({ by, children }: { by: number; children: React.ReactNode }) {
  * tower on the hills. `ground` ends in the page's own paper, so what follows
  * reads as the nearest hill.
  */
-export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower = true, near = false, className }: {
+export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower = true, near = false, low = false, className }: {
   sun: string;
   /** How far down the stars reach, so none sits against small text. */
   stars?: string;
@@ -294,15 +329,22 @@ export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower
   tower?: boolean;
   /** Only the sheets close round the sun, where a title stands just below them. */
   near?: boolean;
+  /** The hills stand further down, clear of what is in the middle. */
+  low?: boolean;
   className?: string;
 }) {
+  // Shadows and lit edges come with the page: card that gained them later would seem to pop.
+  for (const name of ["far", "mid", "near", ...ROUNDS.map((_, i) => `round-${i}`).slice(near ? STILL : 0)]) {
+    preload(`/scenery/relief/${name}.webp`, { as: "image" });
+    preload(`/scenery/shadows/${name}.webp`, { as: "image" });
+  }
   const ref = useAmbient<HTMLDivElement>();
   const tilt = useTilt(ref);
   return (
     <div ref={ref} aria-hidden className={cn("scenery scene pointer-events-none absolute inset-0 overflow-hidden card-stock bg-indigo-900", className)}>
       <Paint />
       <Rings className={sun} tilt={tilt} near={near} />
-      <Stars className={cn("bottom-auto", stars)} />
+      <Stars className={cn("bottom-auto top-[70px]", stars)} />
       {clouds && (
         <div className={cn("absolute h-0 w-0 max-lg:hidden", sun)}>
           <Lift z={17} tilt={tilt}>
@@ -318,53 +360,55 @@ export function Dusk({ sun, stars = "h-1/2", ground = true, clouds = true, tower
           </Lift>
         </div>
       )}
-      <motion.div {...GLIDE} className="absolute inset-x-0 bottom-0 h-[420px]">
+      <motion.div {...GLIDE} className={cn("absolute inset-x-0 h-[420px]", low ? "-bottom-[150px]" : "bottom-0")}>
       <Sink by={56}>
         <Lift z={15} tilt={tilt}>
-          <Strip d={FAR} soft="far" fill="#5A6DDE" light="night" lit={0.3} />
+          <Strip hill="far" fill="#5A6DDE" trees="#5061CE" light="night" />
         </Lift>
         <Lift z={19} tilt={tilt}>
-          {tower && <Strip className="max-xl:hidden" d={TOWER} soft="tower" box={TOWER_SHADOW} fill="#1F2D8C" light="night" lit={0.35} lights={TOWER_LIGHTS} />}
-          <Strip d={MID} soft="mid" fill={PALETTE.indigo[700]} light="night" lit={0.26} />
+          {tower && <Tower />}
+          <Strip hill="mid" fill="#3447B2" trees="#2D3EA2" light="night" />
         </Lift>
       </Sink>
       {/* The nearest hill keeps the page's own pace, so the ones behind sink past it. */}
       <Lift z={24} tilt={tilt}>
-        <Strip d={NEAR} soft="near" fill={PALETTE.indigo[900]} light="night" lit={0.2} />
+        <Strip hill="near" fill="#141C6B" trees="#101759" light="night" />
       </Lift>
-      {ground && <Strip d={GROUND} fill={PALETTE.paper[50]} light="night" lit={0} plain />}
+      {ground && <Strip hill="ground" fill={PALETTE.paper[50]} light="night" />}
       </motion.div>
     </div>
   );
 }
 
 /** Which stretch of the hills each hue shows, so no two kinds of page have the same trees. */
-const STRETCH: Record<ToolHue | "stone", number> = { indigo: 0, coral: 190, sky: -380, sage: -300, amber: 70, crimson: 130, graphite: -200, stone: 520 };
+const STRETCH: Record<ToolHue | "stone", number> = { indigo: -290, coral: 190, sky: -380, sage: 420, amber: 70, crimson: -160, graphite: 620, stone: 520 };
 
 /** Morning in one hue: a pale sun behind the title, hills under the work. */
-export function Morning({ hue, low = false, className }: {
+export function Morning({ hue, low = false, stretch, className }: {
   hue: ToolHue | "stone";
   /** Only the nearest hill, for a page whose text runs down to it. */
   low?: boolean;
+  /** Another part of the hills than the hue's own, in pixels. */
+  stretch?: number;
   className?: string;
 }) {
   const c = PALETTE[hue];
   const mix = (a: string, b: string, share: number) => `color-mix(in srgb, ${a} ${share}%, ${b})`;
   return (
-    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden", className)} style={{ background: c[100], "--stretch": `${STRETCH[hue]}px` } as React.CSSProperties}>
+    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden", className)} style={{ background: c[100], "--stretch": `${stretch ?? STRETCH[hue]}px` } as React.CSSProperties}>
       <Paint />
       {/* Wide enough that the whole title sits on the sun, off its edges. */}
       <div className="absolute left-1/2 top-[170px] h-0 w-0">
         {[[1060, mix(c[50], c[100], 45), 1], [650, c[50], 4]].map(([w, fill, r]) => (
           <svg key={r} viewBox="0 0 1000 1000" className="sky-round" style={{ width: w }}>
-            <Sheet d={ROUNDS[r as number]} fill={fill as string} light="day" lit={0.9} soft={`round-${r}`} box={ROUND_BOX} unit={1000 / (w as number)} />
+            <Sheet d={ROUNDS[r as number]} fill={fill as string} light="day" soft={`round-${r}`} box={ROUND_BOX} relief={`round-${r}`} reliefBox={ROUND} unit={1000 / (w as number)} />
           </svg>
         ))}
       </div>
-      {!low && <Strip d={FAR} soft="far" fill={mix(c[200], c[100], 55)} light="day" lit={0.6} />}
-      {!low && <Strip d={MID} soft="mid" fill={mix(c[300], c[200], 22)} light="day" lit={0.5} />}
-      <Strip d={NEAR} soft="near" fill={mix(c[300], c[200], low ? 30 : 75)} light="day" lit={0.45} className={low ? "strip-low" : undefined} />
-      <Strip d={GROUND} fill={PALETTE.paper[50]} light="day" lit={0.7} plain />
+      {!low && <Strip hill="far" fill={mix(c[200], c[100], 55)} trees={mix(c[200], c[100], 90)} light="day" />}
+      {!low && <Strip hill="mid" fill={mix(c[300], c[200], 22)} trees={mix(c[300], c[200], 48)} light="day" />}
+      <Strip hill="near" fill={mix(c[300], c[200], low ? 30 : 75)} trees={mix(c[400], c[300], low ? 0 : 35)} light="day" className={low ? "strip-low" : undefined} />
+      <Strip hill="ground" fill={PALETTE.paper[50]} light="day" />
     </div>
   );
 }
@@ -377,14 +421,14 @@ export function MorningAll({ className }: { className?: string }) {
       <div className="absolute left-1/2 top-[150px] h-0 w-0">
         {[[860, PALETTE.amber[50], 1], [560, "#FFEFD6", 4]].map(([w, fill, r]) => (
           <svg key={r} viewBox="0 0 1000 1000" className="sky-round" style={{ width: w }}>
-            <Sheet d={ROUNDS[r as number]} fill={fill as string} light="day" lit={0.9} soft={`round-${r}`} box={ROUND_BOX} unit={1000 / (w as number)} />
+            <Sheet d={ROUNDS[r as number]} fill={fill as string} light="day" soft={`round-${r}`} box={ROUND_BOX} relief={`round-${r}`} reliefBox={ROUND} unit={1000 / (w as number)} />
           </svg>
         ))}
       </div>
-      <Strip d={FAR} soft="far" fill={PALETTE.indigo[200]} light="day" lit={0.6} className="strip-low" />
-      <Strip d={MID} soft="mid" fill={PALETTE.indigo[400]} light="day" lit={0.4} className="strip-low" />
-      <Strip d={NEAR} soft="near" fill={PALETTE.indigo[600]} light="day" lit={0.3} />
-      <Strip d={GROUND} fill={PALETTE.paper[50]} light="day" lit={0.6} plain />
+      <Strip hill="far" fill={PALETTE.indigo[200]} trees="#B7C8FE" light="day" className="strip-low" />
+      <Strip hill="mid" fill={PALETTE.indigo[400]} trees="#6C89F6" light="day" className="strip-low" />
+      <Strip hill="near" fill={PALETTE.indigo[600]} trees={PALETTE.indigo[700]} light="day" />
+      <Strip hill="ground" fill={PALETTE.paper[50]} light="day" />
     </div>
   );
 }
@@ -402,11 +446,11 @@ export function Halo({ className }: { className?: string }) {
 }
 
 /** The crest of the next section, drawn above its own top edge. */
-export function Crest({ fill, hill = "near", light = "day" }: { fill: string; hill?: "mid" | "near"; light?: Light }) {
+export function Crest({ fill, hill = "near", light = "day", stretch = 330 }: { fill: string; hill?: "mid" | "near"; light?: Light; stretch?: number }) {
   return (
-    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 bottom-full overflow-hidden", hill === "mid" ? "h-[210px]" : "h-[170px]")}>
+    <div aria-hidden className={cn("scenery scene pointer-events-none absolute inset-x-0 bottom-full overflow-hidden", hill === "mid" ? "h-[210px]" : "h-[170px]")} style={{ "--stretch": `${stretch}px` } as React.CSSProperties}>
       <Paint />
-      <Strip d={hill === "mid" ? MID : NEAR} soft={hill} fill={fill} light={light} lit={0.25} className={hill === "mid" ? "strip-crest-mid" : "strip-crest-near"} />
+      <Strip hill={hill} fill={fill} trees={fill} light={light} className={hill === "mid" ? "strip-crest-mid" : "strip-crest-near"} />
     </div>
   );
 }

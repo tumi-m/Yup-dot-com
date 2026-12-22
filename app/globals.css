@@ -133,43 +133,6 @@
   }
 }
 
-/*
- * The recommended plan's turning gradient border (PricingCards). The gradient
- * is painted once on an oversized square that rotates, so each frame is a
- * composite, not a repaint; the mask leaves a 1px ring of it.
- */
-@keyframes ring-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.pricing-ring {
-  position: absolute;
-  inset: -1px;
-  padding: 1px;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-.pricing-ring::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 250%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  background: conic-gradient(#FCD090, #EC7E65, #7E9AFF, #FCD090);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pricing-ring::before {
-    animation: ring-spin 9s linear infinite;
-  }
-}
-
 /* Spinners stand still with reduced motion too (most use motion-safe:animate-spin already). */
 @media (prefers-reduced-motion: reduce) {
   .animate-spin {
@@ -464,13 +427,14 @@
   .paper-card {
     border: 1px solid hsl(var(--border) / 0.8);
     background: hsl(var(--card));
-    box-shadow: 0 1px 1px rgb(36 34 28 / 0.04), 0 10px 22px -18px rgb(36 34 28 / 0.35);
+    /* The scene's lamp lights the interface too: upper left, so down and to the right. */
+    box-shadow: 1px 1.5px 1.5px rgb(36 34 28 / 0.07), 8px 12px 20px -12px rgb(36 34 28 / 0.3);
     transition: transform 0.45s var(--ease-flow), border-color 0.45s var(--ease-flow), box-shadow 0.45s var(--ease-flow);
   }
   .paper-card:is(a, button):hover,
   a:hover > .paper-card,
   a:focus-visible > .paper-card {
-    box-shadow: 0 1px 1px rgb(36 34 28 / 0.04), 0 20px 30px -20px rgb(36 34 28 / 0.42);
+    box-shadow: 1px 2px 2px rgb(36 34 28 / 0.07), 14px 20px 28px -14px rgb(36 34 28 / 0.38);
   }
   /* The corner of a sheet turning over to show its colour (currentColor). */
   .dog-ear {
@@ -507,6 +471,13 @@
   .card-stock {
     background-image: url(/scenery/grain.webp);
     background-size: 384px;
+  }
+  [data-swap] * {
+    transition: none !important;
+  }
+  /* A bigger piece of card under the same lamp: a lit upper edge, and room below it. */
+  .card-lift {
+    box-shadow: inset 1px 1px 0 rgb(255 255 255 / 0.8), 1px 2px 2px rgb(36 34 28 / 0.1), 14px 20px 32px -14px rgb(36 34 28 / 0.34);
   }
   /* Sheets of paper lying in front of the scene, and the hat: the same lamp. */
   .pile {

@@ -25,14 +25,14 @@ function Folder({ group }: { group: ToolGroup }) {
       <section aria-labelledby={`shelf-${group}`}>
         {/* The folder's tab, with the edges of its papers showing beside it. */}
         <div className="relative flex h-12 items-end">
-          <span aria-hidden className="absolute bottom-0 left-6 right-5 h-5 rounded-t-lg border border-b-0 border-border bg-stone-50 transition-transform duration-slow ease-out group-hover/folder:-translate-y-1.5 motion-reduce:transform-none" />
-          <span aria-hidden className="absolute bottom-0 left-6 right-9 h-3.5 rounded-t-lg border border-b-0 border-border bg-white transition-transform duration-slow ease-out group-hover/folder:-translate-y-1 motion-reduce:transform-none" />
-          <h3 id={`shelf-${group}`} className={cn("relative rounded-t-2xl px-5 pb-1.5 pt-3 font-display text-xl font-bold leading-6", c.tab)}>
+          <span aria-hidden className="absolute bottom-0 left-6 right-5 h-5 rounded-t-lg bg-[#EFE9DC] shadow-[2px_1px_3px_rgb(36_34_28/0.18),inset_1px_1px_0_white] transition-transform duration-slow ease-out group-hover/folder:-translate-y-1.5 motion-reduce:transform-none" />
+          <span aria-hidden className="absolute bottom-0 left-6 right-9 h-3.5 rounded-t-lg bg-white shadow-[2px_1px_3px_rgb(36_34_28/0.18)] transition-transform duration-slow ease-out group-hover/folder:-translate-y-1 motion-reduce:transform-none" />
+          <h3 id={`shelf-${group}`} className={cn("relative rounded-t-2xl px-5 pb-1.5 pt-3 shadow-[inset_1px_1px_0_rgb(255_255_255/0.8)] font-display text-xl font-bold leading-6", c.tab)}>
             {CATEGORY_LABELS[group]}
           </h3>
         </div>
-        <div className={cn("relative rounded-2xl rounded-tl-none p-2", c.tab)}>
-          <ul className="grid grid-cols-2 rounded-xl bg-card p-1.5 text-foreground shadow-sm md:grid-cols-1">
+        <div className={cn("card-lift relative rounded-2xl rounded-tl-none p-2", c.tab)}>
+          <ul className="grid grid-cols-2 rounded-xl bg-card p-1.5 text-foreground shadow-[1px_1.5px_2px_rgb(36_34_28/0.14)] md:grid-cols-1">
             {tools.map((t) => (
               <li key={t.slug}>
                 <Link

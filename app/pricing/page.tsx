@@ -49,7 +49,7 @@ export default async function PricingPage({
           style={{ "--enter-after": `${HEADING.split(" ").length * STAGGER_HERO}s` } as React.CSSProperties}
         >
           {/* As tall as the plans, whatever their number of columns: its hills stand in the clear below them. */}
-          <Morning hue="indigo" low className="h-full" />
+          <Morning hue="indigo" low stretch={560} className="h-full" />
           <div className="container relative">
           <div className="mx-auto max-w-2xl text-center">
             <h1 className="text-balance font-display text-5xl font-bold leading-[1.02] sm:text-6xl">
