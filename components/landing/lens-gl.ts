@@ -14,7 +14,7 @@ const FRAGMENT = `
 precision highp float;
 varying vec2 v;
 uniform sampler2D from, to;
-uniform float blend, radius, pixel;
+uniform float blend, radius, pixel, lift;
 uniform vec2 centre, origin, size;
 const vec2 PAGE = vec2(100., ${TALL}.);
 const float GLASS = .932, SAG = .17, GAP = .26;
@@ -43,8 +43,10 @@ void main() {
   vec4 outp = vec4(0.);
 
   /* The shadow, thrown to the lower right, and the light gathered in it. */
-  vec2 off = vec2(.13, .20);
-  float dark = .42 * smoothstep(1.20, .78, length(p - off)) + .26 * smoothstep(1.05, .97, length(p - off * .22));
+  /* Off the page, the shadow slides away from the lamp, spreads and pales. */
+  vec2 off = vec2(.13, .20) * (1. + lift * 1.15);
+  float soft = lift * .16;
+  float dark = (.42 - .13 * lift) * smoothstep(1.20 + soft, .78 - soft, length(p - off)) + .26 * (1. - lift * .8) * smoothstep(1.05, .97, length(p - off * .22));
   /* A crescent, brightest straight away from the lamp, fading along the rim and outwards. */
   float round = length(p - off * .8);
   float hot = smoothstep(.55, 1., dot(normalize(p + 1e-4), normalize(off))) * smoothstep(1.30, .92, round) * .62;
@@ -124,8 +126,8 @@ export interface Lens {
   show(picture: HTMLCanvasElement): void;
   /** Replace the current picture in place (the signature being written). */
   update(picture: HTMLCanvasElement): void;
-  /** `size` is how grown the lens is, 0 to 1. */
-  draw(centre: [number, number], blend: number, size?: number): void;
+  /** `size` is how grown the lens is and `lift` how far it is off the page, each 0 to 1. */
+  draw(centre: [number, number], blend: number, size?: number, lift?: number): void;
   end(): void;
 }
 
@@ -157,7 +159,7 @@ export function createLens(canvas: HTMLCanvasElement, origin: [number, number], 
   gl.enableVertexAttribArray(a);
   gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const at = { blend: u("blend"), centre: u("centre"), pixel: u("pixel"), radius: u("radius") };
+  const at = { blend: u("blend"), centre: u("centre"), pixel: u("pixel"), radius: u("radius"), lift: u("lift") };
   gl.uniform1i(u("from"), 0);
   gl.uniform1i(u("to"), 1);
   gl.uniform2f(u("origin"), ...origin);
@@ -195,8 +197,10 @@ export function createLens(canvas: HTMLCanvasElement, origin: [number, number], 
     update(picture) {
       fill(current, picture);
     },
-    draw(centre, blend, grown = 1) {
-      gl.uniform1f(at.radius, radius * Math.max(0.02, grown));
+    draw(centre, blend, grown = 1, lift = 0) {
+      gl.uniform1f(at.lift, lift);
+      // Nearer the eye, so a touch larger.
+      gl.uniform1f(at.radius, radius * Math.max(0.02, grown) * (1 + 0.045 * lift));
       const scale = canvas.width / size[0];
       gl.uniform1f(at.pixel, 1 / scale);
       gl.uniform2f(at.centre, ...centre);
@@ -209,7 +213,7 @@ export function createLens(canvas: HTMLCanvasElement, origin: [number, number], 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       // Only the square round the lens and its shadow is worked out.
-      const r = radius * 1.5;
+      const r = radius * 1.75;
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(
         Math.floor((centre[0] - origin[0] - r) * scale),

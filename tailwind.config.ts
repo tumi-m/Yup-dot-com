@@ -137,13 +137,6 @@ const config: Config = {
           "0%, 100%": { transform: "translateY(0)", opacity: "0.4" },
           "50%": { transform: "translateY(-4px)", opacity: "1" },
         },
-        // The hat drops on to the page: solid, a give as it lands, one small bounce, still.
-        "hat-on": {
-          "0%": { transform: "translateY(-300px) rotate(16deg)", animationTimingFunction: "cubic-bezier(0.45, 0, 0.9, 0.6)" },
-          "52%": { transform: "translateY(0) rotate(-3deg) scale(1.05, 0.9)", animationTimingFunction: "cubic-bezier(0.2, 0.6, 0.4, 1)" },
-          "74%": { transform: "translateY(-7px) rotate(1.5deg)", animationTimingFunction: "cubic-bezier(0.6, 0, 0.8, 0.6)" },
-          "100%": { transform: "none" },
-        },
         wobble: {
           "0%, 100%": { transform: "rotate(-4deg)" },
           "50%": { transform: "rotate(4deg)" },
@@ -175,7 +168,6 @@ const config: Config = {
         bob: "bob 6.5s ease-in-out infinite",
         typing: "typing 0.9s ease-in-out infinite",
         wobble: "wobble 3s ease-in-out infinite",
-        "hat-on": "hat-on 0.8s 0.1s backwards",
         "wobble-slow": "wobble 7s ease-in-out infinite",
         // A working-state glyph: CSS, so it keeps turning while the page is busy.
         glyph: "spin 1.6s linear infinite",

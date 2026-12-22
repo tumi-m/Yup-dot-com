@@ -10,6 +10,7 @@ import { SPRING_LAYOUT } from "@/components/motion/primitives";
 import { cn } from "@/lib/utils";
 import { invoice, paintInvoice, SIGNATURE, TALL, type Look } from "./invoice";
 import { createLens, type Lens } from "./lens-gl";
+import { atRest, hatTransform, REST, stepHat } from "./hat-physics";
 
 /*
  * The hero's picture: one invoice, and a glass lens that shows it after a
@@ -81,7 +82,10 @@ const Invoice = memo(function Invoice({ look }: { look: Look }) {
   );
 });
 
-const LENS_SPRING = { stiffness: 90, damping: 19, mass: 1 } as const;
+/** Glass and brass have weight: it lags a hand, runs a little past where it is sent, and comes back. */
+const LENS_SPRING = { stiffness: 95, damping: 13.5, mass: 1.15 } as const;
+/** How far a let-go lens slides on, in seconds of its speed. */
+const THROW = 0.22;
 /** How long each spell is shown before the next, the first time through. */
 const SHOW_MS = 4400;
 
@@ -104,8 +108,13 @@ export function SpellLens({ className }: { className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const lensRef = useRef<Lens | null>(null);
   const picture = useRef<HTMLCanvasElement | null>(null);
+  /** The pile gives when something lands on it: the whole of it down, the sheets below askew. */
+  const pileY = useMotionValue(0);
+  const underA = useMotionValue(4.6);
+  const underB = useMotionValue(-3.2);
+  /** How far the lens is off the page, 0 to 1: it lifts to move, and its shadow with it. */
+  const lift = useRef(0);
   /** The hat's picture is in, so it can be dropped on; `hatOn` settles once it has landed. */
-  const [hatIn, setHatIn] = useState(false);
   const hat = useRef<HTMLDivElement>(null);
   const hatOn = useRef<Promise<void> | null>(null);
   const fonts = useRef({ sans: "sans-serif", display: "sans-serif" });
@@ -122,7 +131,11 @@ export function SpellLens({ className }: { className?: string }) {
   const top = useTransform(y, (v) => v - LENS / 2);
   const place = useMotionTemplate`translate(${left}cqw, ${top}cqw)`;
 
-  const draw = useCallback(() => lensRef.current?.draw([x.get(), y.get()], blend.get(), grown.get()), [x, y, blend, grown]);
+  const draw = useCallback(() => {
+    const speed = Math.hypot(x.getVelocity(), y.getVelocity());
+    lift.current += (Math.min(1, speed / 150) - lift.current) * 0.16;
+    lensRef.current?.draw([x.get(), y.get()], blend.get(), grown.get(), lift.current);
+  }, [x, y, blend, grown]);
   useMotionValueEvent(x, "change", draw);
   useMotionValueEvent(y, "change", draw);
   useMotionValueEvent(blend, "change", draw);
@@ -138,13 +151,55 @@ export function SpellLens({ className }: { className?: string }) {
     return c;
   }, []);
 
+  // The hat: a body with weight, run only while it is moving.
+  const body = useRef({ ...REST });
+  const running = useRef(0);
+  const run = useCallback(() => {
+    if (running.current) return;
+    let was = performance.now();
+    const tick = (now: number) => {
+      const el = hat.current;
+      if (!el) return void (running.current = 0);
+      const hit = stepHat(body.current, (now - was) / 1000);
+      was = now;
+      if (hit > 90) {
+        // What the hat loses, the paper takes: down a little, and the loose sheets slip.
+        const push = hit * 0.16;
+        animate(pileY, 0, { type: "spring", stiffness: 520, damping: 15, velocity: push });
+        animate(underA, 4.6, { type: "spring", stiffness: 210, damping: 9, velocity: push * 0.34 });
+        animate(underB, -3.2, { type: "spring", stiffness: 180, damping: 8, velocity: -push * 0.28 });
+      }
+      el.style.transform = hatTransform(body.current);
+      running.current = atRest(body.current) ? 0 : requestAnimationFrame(tick);
+    };
+    running.current = requestAnimationFrame(tick);
+  }, [pileY, underA, underB]);
+  /** A nudge from below, as a spell leaves it. */
+  const nudge = useCallback(
+    (up: number, turn: number) => {
+      if (reduce || body.current.y < 0) return;
+      body.current.vy = -up;
+      body.current.vl += turn;
+      run();
+    },
+    [reduce, run]
+  );
   useEffect(() => {
-    const img = hat.current?.querySelector("img");
+    const el = hat.current;
+    const img = el?.querySelector("img");
+    if (!el) return;
     const drops = window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches;
+    let off = false;
     hatOn.current = new Promise((landed) => {
       const go = () => {
-        setHatIn(true);
-        setTimeout(landed, drops ? 620 : 0);
+        if (off) return;
+        el.style.visibility = "visible";
+        if (!drops) return landed();
+        // From just above the window, already tipping.
+        Object.assign(body.current, REST, { y: -(el.getBoundingClientRect().bottom + 20), vy: 240, lean: 15, vl: -34 });
+        el.style.transform = hatTransform(body.current);
+        run();
+        setTimeout(landed, 760);
       };
       if (!img || img.complete) go();
       else {
@@ -152,7 +207,12 @@ export function SpellLens({ className }: { className?: string }) {
         img.addEventListener("error", go, { once: true });
       }
     });
-  }, []);
+    return () => {
+      off = true;
+      cancelAnimationFrame(running.current);
+      running.current = 0;
+    };
+  }, [run]);
 
   // Set up the drawn lens once the page's fonts are in.
   const look = useRef<Look>(spell.after);
@@ -198,6 +258,8 @@ export function SpellLens({ className }: { className?: string }) {
           x.set(cx.get());
           y.set(cy.get());
           animate(grown, 1, { type: "spring", stiffness: 70, damping: 13, mass: 1 });
+          // It kicks the hat on its way out.
+          nudge(260, 95);
         }
         setGlass("drawn");
       });
@@ -208,7 +270,7 @@ export function SpellLens({ className }: { className?: string }) {
       lensRef.current?.end();
       lensRef.current = null;
     };
-  }, [draw, paint, x, y, cx, cy, grown]);
+  }, [draw, paint, x, y, cx, cy, grown, nudge]);
 
   // A new spell: the page under the glass turns into the next one as the lens travels.
   useEffect(() => {
@@ -218,6 +280,7 @@ export function SpellLens({ className }: { className?: string }) {
     if (!lens) return;
     const signing = spell.after === "signed" && !reduce;
     lens.show(paint(spell.after, signing ? 0 : 1));
+    nudge(150, Math.random() < 0.5 ? -55 : 55);
     if (reduce) {
       blend.jump(1);
       draw();
@@ -241,7 +304,7 @@ export function SpellLens({ className }: { className?: string }) {
       turn.stop();
       pen?.stop();
     };
-  }, [spell.after, reduce, blend, draw, paint]);
+  }, [spell.after, reduce, blend, draw, paint, nudge]);
 
   const moveTo = useCallback(
     ([nx, ny]: readonly [number, number]) => {
@@ -287,12 +350,13 @@ export function SpellLens({ className }: { className?: string }) {
     <div className={cn("mx-auto w-full max-w-[17.5rem] sm:max-w-[21rem] lg:max-w-[22.5rem] min-[1800px]:max-w-[28rem]", className)}>
       <div className="relative">
         {/* The pile the invoice sits on. */}
-        <span aria-hidden className="pile absolute inset-0 rotate-[4.6deg] rounded-[3px] bg-[#EDE7DA]" />
-        <span aria-hidden className="pile absolute inset-0 -rotate-[3.2deg] rounded-[3px] bg-[#F8F4EA]" />
+        <motion.span aria-hidden className="pile absolute inset-0 rounded-[3px] bg-[#EDE7DA]" style={{ rotate: underA, y: pileY }} />
+        <motion.span aria-hidden className="pile absolute inset-0 rounded-[3px] bg-[#F8F4EA]" style={{ rotate: underB, y: pileY }} />
 
-        <div
+        <motion.div
           ref={sheet}
           aria-hidden
+          style={{ y: pileY }}
           className="relative cursor-none [container-type:inline-size]"
           onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
           onPointerMove={(e) => e.pointerType === "mouse" && follow(e)}
@@ -328,17 +392,25 @@ export function SpellLens({ className }: { className?: string }) {
             onPointerMove={(e) => {
               if (e.pointerType !== "mouse" && e.currentTarget.hasPointerCapture(e.pointerId)) follow(e);
             }}
+            onPointerUp={(e) => {
+              if (e.pointerType === "mouse") return;
+              // Let go on the move, it slides on by its own weight.
+              const [vx, vy] = [x.getVelocity(), y.getVelocity()];
+              if (Math.hypot(vx, vy) < 25) return;
+              moveTo([
+                Math.min(96, Math.max(4, x.get() + vx * THROW)),
+                Math.min(TALL - 4, Math.max(4, y.get() + vy * THROW)),
+              ]);
+            }}
           >
             {glass === "plain" && <PlainLens look={spell.after} x={x} y={y} />}
           </motion.div>
-        </div>
+        </motion.div>
 
         <div aria-hidden className="pointer-events-none absolute -left-[21%] -top-[27.5%] w-[48%] -rotate-[13deg]">
-          {/* Put on once, as the page opens; then it only sways. */}
-          <div ref={hat} className={cn("origin-bottom", hatIn ? "lg:motion-safe:animate-hat-on" : "lg:motion-safe:invisible")}>
-            <div className="origin-bottom motion-safe:animate-wobble-slow">
-              <HatArt shadow />
-            </div>
+          {/* Dropped on as the page opens, then nudged by each spell (hat-physics.ts). */}
+          <div ref={hat} className="origin-[50%_88%] will-change-transform lg:motion-safe:invisible">
+            <HatArt shadow />
           </div>
         </div>
       </div>
