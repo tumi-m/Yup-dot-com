@@ -33,8 +33,8 @@ check("and Remove keeps its size", /class="[^"]*shrink-0[^"]*"[^>]*aria-label="R
 const page = readFileSync(new URL("../app/settings/billing/page.tsx", import.meta.url), "utf8");
 check("Billing's plan lines wrap a long owner email inside the card",
   /<div className="min-w-0">\s*\{status\.map/.test(page) &&
-    // On phones the lines are a column: sized to its words it pushed the page 80px wide.
-    /max-sm:flex-col max-sm:items-stretch/.test(page) && /className="break-words text-sm text-muted-foreground"/.test(page));
+    // A wrapping column is as wide as its longest word: it pushed a phone's page 80px wide.
+    /night \? "flex-col" : "flex-wrap /.test(page) && /max-sm:flex-col max-sm:flex-nowrap max-sm:items-stretch/.test(page) && /className="break-words text-sm text-muted-foreground"/.test(page));
 const passwordPage = readFileSync(new URL("../app/settings/password/page.tsx", import.meta.url), "utf8");
 check("so does the new password page's email", /For <span className="break-all">\{profile\.email\}<\/span>/.test(passwordPage));
 check("Billing lists seats while members exist, whatever the plan",

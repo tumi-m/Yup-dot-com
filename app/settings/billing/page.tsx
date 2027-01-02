@@ -84,22 +84,23 @@ export default async function BillingPage({
               <div aria-hidden className="absolute inset-0 overflow-hidden rounded-3xl">
                 <Stars className="bottom-auto left-[46%] right-[22rem] h-28 max-md:hidden" />
                 {/* The sun and the hat, as on the front page: what the plan looks like. */}
-                <Halo className="right-[4.9rem] top-[5.1rem] [--u:8.2rem] sm:right-[11rem] sm:top-1/2 sm:[--u:17.5rem]" />
+                <Halo className="max-[359px]:hidden right-[4.9rem] top-[5.1rem] [--u:8.2rem] sm:right-[11rem] sm:top-1/2 sm:[--u:17.5rem]" />
               </div>
-              <HatArt shadow className="scenery absolute right-[2.9rem] top-[3.2rem] w-[4rem] sm:right-[6.7rem] sm:top-1/2 sm:w-[8.6rem] sm:-translate-y-[54%]" />
+              <HatArt shadow className="max-[359px]:hidden scenery absolute right-[2.9rem] top-[3.2rem] w-[4rem] sm:right-[6.7rem] sm:top-1/2 sm:w-[8.6rem] sm:-translate-y-[54%]" />
             </>
           )}
           <div className={cn("relative", night && "sm:min-h-[14.5rem] sm:pr-[21rem]")}>
           <p className="text-sm font-medium text-muted-foreground">Current plan</p>
-          <div className={cn("mt-1 flex flex-wrap gap-x-8 gap-y-3", night ? "flex-col" : "items-center justify-between")}>
+          {/* Not a wrapping column: that is as wide as its longest word, and a long email pushed the page sideways. */}
+          <div className={cn("mt-1 flex gap-x-8 gap-y-3", night ? "flex-col" : "flex-wrap items-center justify-between")}>
             {/* min-w-0 and break-words: a Team owner's long email in "Seat on …'s team" wraps inside the card. */}
-            <div className={cn("min-w-0", night && "max-sm:pr-28")}>
+            <div className={cn("min-w-0", night && "max-sm:min-[360px]:pr-28")}>
               <p className="font-display text-5xl font-bold leading-tight sm:text-6xl sm:leading-[1.05]">{planTitle(billing)}</p>
             </div>
             {(paying || status.length > 0) && (
               <div className={cn("flex min-w-0 max-w-full flex-wrap items-baseline gap-x-4 gap-y-1",
                 // Stretched, not sized to its words, so a long line wraps.
-                night ? "max-sm:flex-col max-sm:items-stretch" : "sm:text-right")}>
+                night ? "max-sm:flex-col max-sm:flex-nowrap max-sm:items-stretch" : "sm:text-right")}>
                 {paying && (
                   <p className="font-display text-3xl font-bold">
                     {displayPrice(display, plan.priceMonthly)}
