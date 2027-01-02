@@ -229,7 +229,7 @@ const PageRow = memo(function PageRow({
       onDrop={(e) => actions.drop(e, i)}
       className={cn(
         "group rounded-xl border p-2 transition-colors",
-        current ? "border-transparent bg-indigo-200" : "border-transparent hover:bg-foreground/5",
+        current ? "border-transparent bg-indigo-100" : "border-transparent hover:bg-foreground/5",
         dragOver && "border-primary border-dashed"
       )}
     >
@@ -244,7 +244,7 @@ const PageRow = memo(function PageRow({
         className="block w-full rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={`Go to page ${i + 1}`}
       >
-        <Thumbnail pageIndex={i} />
+        <Thumbnail pageIndex={i} current={current} />
       </button>
 
       <div className="mt-1 flex flex-wrap items-center justify-between gap-y-1 px-0.5">
@@ -316,7 +316,7 @@ function release(canvas: HTMLCanvasElement) {
  * A page drawn only while near the visible part of the list, a few at a time
  * (`slot`). Far away it lets go of its pixels and keeps its size.
  */
-function Thumbnail({ pageIndex }: { pageIndex: number }) {
+function Thumbnail({ pageIndex, current }: { pageIndex: number; current: boolean }) {
   const { loaded, placeholder, watch, slot } = useContext(Drawing)!;
   const box = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -336,20 +336,20 @@ function Thumbnail({ pageIndex }: { pageIndex: number }) {
   useEffect(() => {
     const canvas = ref.current;
     if (!near || !canvas) return;
-    let current = true;
+    let live = true;
     slot(async () => {
-      if (!current) return;
+      if (!live) return;
       const vp = await loaded.getPageViewport(pageIndex + 1, THUMB_SCALE);
-      if (!current) return;
+      if (!live) return;
       setSize({ width: vp.width, height: vp.height });
       await loaded.renderPage(pageIndex + 1, canvas, THUMB_SCALE);
       // Scrolled away while it was drawn.
       if (!nearRef.current) release(canvas);
     }).catch(() => {
-      if (current) setFailedFor(loaded);
+      if (live) setFailedFor(loaded);
     });
     return () => {
-      current = false;
+      live = false;
     };
   }, [near, loaded, pageIndex, slot]);
 
@@ -370,7 +370,10 @@ function Thumbnail({ pageIndex }: { pageIndex: number }) {
             ref={ref}
             width={0}
             height={0}
-            className="block !h-full !w-full rounded-[3px] bg-white shadow-md shadow-graphite-900/15 ring-1 ring-graphite-900/5"
+            className={cn(
+              "block !h-full !w-full rounded-[3px] bg-white shadow-[1px_1.5px_2px_rgb(36_34_28/0.16),5px_8px_12px_-4px_rgb(36_34_28/0.28)] ring-1 ring-graphite-900/5",
+              current && "ring-2 ring-primary"
+            )}
           />
         </div>
       )}

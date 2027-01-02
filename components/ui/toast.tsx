@@ -88,12 +88,15 @@ export function ToastStack({
   onDismiss,
   onHold,
   onRelease,
+  className,
 }: {
   toasts: Toast[];
   onDismiss: (id: number) => void;
   /** From useToasts: countdowns wait while the stack is pointed at or focused. */
   onHold?: () => void;
   onRelease?: () => void;
+  /** Where it stands, for a page with controls in the corner. */
+  className?: string;
 }) {
   const stack = useRef<HTMLDivElement>(null);
   const pointerIn = useRef(false);
@@ -148,7 +151,7 @@ export function ToastStack({
       </div>
       <div
         ref={stack}
-        className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2 sm:bottom-6 sm:right-6"
+        className={cn("pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-2 sm:bottom-6 sm:right-6", className)}
         onPointerEnter={() => {
           pointerIn.current = true;
           settle();

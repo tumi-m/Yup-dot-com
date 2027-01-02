@@ -2,21 +2,14 @@
 
 import { cloneElement, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import type { Annotation, TextEditAnnotation } from "@/lib/editor/types";
 import { annotationLabel } from "@/lib/editor/types";
 import { COVERED } from "@/lib/editor/text-edit";
 import { fontLabel, guessFont, undrawable } from "@/lib/pdf/edit-text/fonts";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-
-const NOTE_COLORS = [
-  { value: "#fde047", name: "Yellow" },
-  { value: "#86efac", name: "Green" },
-  { value: "#93c5fd", name: "Blue" },
-  { value: "#fca5a5", name: "Red" },
-  { value: "#f0abfc", name: "Pink" },
-];
+import { ColourPicker, HIGHLIGHTS, Swatch } from "./controls";
 
 /** Contextual editor for the selected annotation. */
 export function PropertiesPanel({
@@ -75,7 +68,7 @@ export function PropertiesPanel({
         </button>
       </div>
 
-      <div className="space-y-4 text-sm">
+      <div className="space-y-5 text-sm [&_input[type=checkbox]]:h-4 [&_input[type=checkbox]]:w-4 [&_input[type=checkbox]]:accent-[hsl(var(--primary))]">
         {annotation.type === "text" && (
           <>
             <Field label="Font size">
@@ -93,13 +86,8 @@ export function PropertiesPanel({
                 ))}
               </select>
             </Field>
-            <Field label="Colour">
-              <input
-                type="color"
-                value={annotation.color}
-                onChange={(e) => onChange({ ...annotation, color: e.target.value }, true)}
-                className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1"
-              />
+            <Field label="Colour" group>
+              <ColourPicker label="Colour" value={annotation.color} onChange={(color, c) => onChange({ ...annotation, color }, c)} />
             </Field>
             <label className="flex items-center gap-2">
               <input
@@ -116,19 +104,9 @@ export function PropertiesPanel({
 
         {annotation.type === "note" && (
           <Field label="Colour" group>
-            <div className="flex gap-1.5">
-              {NOTE_COLORS.map((c) => (
-                <button
-                  key={c.value}
-                  onClick={() => onChange({ ...annotation, color: c.value })}
-                  className={`h-7 w-7 rounded-full border forced-color-adjust-none ${
-                    annotation.color === c.value ? "ring-2 ring-ring ring-offset-1" : ""
-                  }`}
-                  style={{ background: c.value }}
-                  aria-label={c.name}
-                  aria-pressed={annotation.color === c.value}
-                  title={c.name}
-                />
+            <div className="flex gap-2">
+              {HIGHLIGHTS.map((c) => (
+                <Swatch key={c.value} color={c} active={annotation.color === c.value} onClick={() => onChange({ ...annotation, color: c.value })} />
               ))}
             </div>
           </Field>
@@ -136,13 +114,8 @@ export function PropertiesPanel({
 
         {annotation.type === "shape" && annotation.shape !== "whiteout" && (
           <>
-            <Field label="Stroke">
-              <input
-                type="color"
-                value={annotation.stroke}
-                onChange={(e) => onChange({ ...annotation, stroke: e.target.value }, true)}
-                className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1"
-              />
+            <Field label="Stroke" group>
+              <ColourPicker label="Stroke" value={annotation.stroke} onChange={(stroke, c) => onChange({ ...annotation, stroke }, c)} />
             </Field>
             <Field label="Thickness">
               <select
@@ -160,30 +133,21 @@ export function PropertiesPanel({
               </select>
             </Field>
             {(annotation.shape === "rect" || annotation.shape === "ellipse") && (
-              <Field label="Fill" group>
-                <div className="flex items-center gap-2">
+              <div className="space-y-2.5">
+                <label className="flex items-center gap-2 font-medium">
                   <input
                     type="checkbox"
-                    aria-label="Fill"
                     checked={annotation.fill !== null}
-                    onChange={(e) =>
-                      onChange({
-                        ...annotation,
-                        fill: e.target.checked ? annotation.stroke : null,
-                      })
-                    }
+                    onChange={(e) => onChange({ ...annotation, fill: e.target.checked ? annotation.stroke : null })}
                   />
-                  {annotation.fill !== null && (
-                    <input
-                      type="color"
-                      aria-label="Fill colour"
-                      value={annotation.fill}
-                      onChange={(e) => onChange({ ...annotation, fill: e.target.value }, true)}
-                      className="h-9 flex-1 cursor-pointer rounded-lg border border-input bg-card px-1"
-                    />
-                  )}
-                </div>
-              </Field>
+                  Fill
+                </label>
+                {annotation.fill !== null && (
+                  <div role="group" aria-label="Fill colour">
+                    <ColourPicker label="Fill" value={annotation.fill} onChange={(fill, c) => onChange({ ...annotation, fill }, c)} />
+                  </div>
+                )}
+              </div>
             )}
             <Field label={<OpacityLabel opacity={annotation.opacity} />}>
               <input
@@ -204,13 +168,8 @@ export function PropertiesPanel({
 
         {annotation.type === "markup" && (
           <>
-            <Field label="Colour">
-              <input
-                type="color"
-                value={annotation.color}
-                onChange={(e) => onChange({ ...annotation, color: e.target.value }, true)}
-                className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1"
-              />
+            <Field label="Colour" group>
+              <ColourPicker label="Colour" value={annotation.color} colours={annotation.markup === "highlight" ? HIGHLIGHTS : undefined} onChange={(color, c) => onChange({ ...annotation, color }, c)} />
             </Field>
             <Field label={<OpacityLabel opacity={annotation.opacity} />}>
               <input
@@ -348,8 +307,8 @@ export function PropertiesPanel({
           </div>
         ) : (
           <div className="border-t border-border pt-4">
-            <Button variant="destructive" size="sm" className="w-full" onClick={onDelete}>
-              Delete
+            <Button variant="outline" size="sm" className="w-full text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive pointer-coarse:h-11" onClick={onDelete}>
+              <Trash2 /> Delete
             </Button>
           </div>
         )}
@@ -427,14 +386,9 @@ function EditFields({
           Italic
         </label>
       </div>
-      <Field label="Colour">
-        <input
-          type="color"
-          value={annotation.color}
-          onChange={(e) => onChange({ ...annotation, color: e.target.value }, true)}
-          className="h-9 w-full cursor-pointer rounded-lg border border-input bg-card px-1 pointer-coarse:h-11"
-        />
-      </Field>
+      <Field label="Colour" group>
+              <ColourPicker label="Colour" value={annotation.color} onChange={(color, c) => onChange({ ...annotation, color }, c)} />
+            </Field>
       <div className="space-y-2 text-xs text-muted-foreground">
         <p>
           Font: <span className="font-medium text-foreground">{guess.name}</span>

@@ -378,6 +378,15 @@ stuck on iOS 16 never get it).
 
 `public/vendor` is generated and git-ignored.
 
+## Document covers on the dashboard
+
+Each card shows the document's own first page, drawn in the browser
+(`lib/covers.ts`). Files up to 5 MB are fetched from the library once per
+browser tab as their card comes near the screen; bigger ones keep a drawn
+sheet until they have been opened. Nothing is stored on the server: covers
+live in the tab's session storage, are redrawn after a change, and go when the
+tab closes or the visitor signs out. Browsers asking to save data fetch none.
+
 ## Chat with PDF
 
 `/tools/chat-with-pdf` parses the PDF in the browser and sends only its

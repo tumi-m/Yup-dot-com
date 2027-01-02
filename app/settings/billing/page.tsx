@@ -19,7 +19,7 @@ import { displayPrice } from "@/lib/currency";
 import { getPriceDisplay } from "@/lib/local-prices";
 import { loginHref } from "@/components/auth-redirect";
 import { Check } from "lucide-react";
-import { Morning, Stars } from "@/components/scene/Landscape";
+import { Halo, Morning, Stars } from "@/components/scene/Landscape";
 import { HatArt } from "@/components/scene/HatArt";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,7 @@ export default async function BillingPage({
     <div className="min-h-screen">
       <AppNav plan={profile.plan} email={profile.email} billing={profile.billing} />
       <main id="main" className="relative -mt-[65px] pb-20 pt-[65px]">
-        <Morning hue="indigo" low className="h-[340px]" />
+        <Morning hue="indigo" low stretch={250} className="h-[420px] sm:h-[400px]" />
         <div className="container relative max-w-5xl pt-8 sm:pt-12">
         {/* Focus lands here when the payment notice is dismissed (its button goes with it). */}
         <h1 id={BILLING_TITLE_ID} tabIndex={-1} className="font-display text-5xl font-bold leading-[1.02] outline-none">
@@ -73,48 +73,58 @@ export default async function BillingPage({
 
         {/* A paid plan is a piece of the night sky, as the recommended one is on Pricing. */}
         <section
-          className={cn("relative mt-7 rounded-3xl p-6 sm:p-8", night ? "on-night bg-card shadow-2xl shadow-indigo-900/30" : "paper-card")}
+          className={cn(
+            "relative mt-7 rounded-3xl p-6 sm:p-9",
+            night ? "on-night bg-card shadow-[inset_1px_1px_0_rgb(255_255_255/0.2),1px_2px_3px_rgb(6_9_52/0.3),16px_24px_38px_-12px_rgb(6_9_52/0.42)]" : "paper-card"
+          )}
           data-testid="current-plan"
         >
           {night && (
             <>
               <div aria-hidden className="absolute inset-0 overflow-hidden rounded-3xl">
-                {/* Along the top, right of the plan's name, clear of the small print. */}
-                <Stars className="bottom-auto left-[45%] h-24" />
+                <Stars className="bottom-auto left-[46%] right-[22rem] h-28 max-md:hidden" />
+                {/* The sun and the hat, as on the front page: what the plan looks like. */}
+                <Halo className="right-[4.9rem] top-[5.1rem] [--u:8.2rem] sm:right-[11rem] sm:top-1/2 sm:[--u:17.5rem]" />
               </div>
-              <HatArt shadow className="scenery absolute -top-10 right-6 w-24 rotate-[14deg] sm:-top-12 sm:right-10 sm:w-28" />
+              <HatArt shadow className="scenery absolute right-[2.9rem] top-[3.2rem] w-[4rem] sm:right-[6.7rem] sm:top-1/2 sm:w-[8.6rem] sm:-translate-y-[54%]" />
             </>
           )}
-          <div className="relative">
+          <div className={cn("relative", night && "sm:min-h-[14.5rem] sm:pr-[21rem]")}>
           <p className="text-sm font-medium text-muted-foreground">Current plan</p>
-          <div className={cn("mt-1 flex flex-wrap justify-between gap-x-8 gap-y-3", night ? "items-end" : "items-center")}>
+          <div className={cn("mt-1 flex flex-wrap gap-x-8 gap-y-3", night ? "flex-col" : "items-center justify-between")}>
             {/* min-w-0 and break-words: a Team owner's long email in "Seat on …'s team" wraps inside the card. */}
-            <div className="min-w-0">
-              <p className="font-display text-5xl font-bold leading-tight">{planTitle(billing)}</p>
-              {status.map((line) => (
-                <p key={line} className="break-words text-sm text-muted-foreground">
-                  {line}
-                </p>
-              ))}
+            <div className={cn("min-w-0", night && "max-sm:pr-28")}>
+              <p className="font-display text-5xl font-bold leading-tight sm:text-6xl sm:leading-[1.05]">{planTitle(billing)}</p>
             </div>
-            {paying && (
-              <div className="sm:text-right">
-                <p className="font-display text-3xl font-bold">
-                  {displayPrice(display, plan.priceMonthly)}
-                  <span className="ml-0.5 font-sans text-sm font-normal text-muted-foreground">/mo</span>
-                </p>
-                {!display.local && plan.priceMonthly > 0 && (
-                  <p className="text-xs text-muted-foreground">Billed as {formatPrice(plan.priceMonthly)}</p>
+            {(paying || status.length > 0) && (
+              <div className={cn("flex min-w-0 max-w-full flex-wrap items-baseline gap-x-4 gap-y-1",
+                // Stretched, not sized to its words, so a long line wraps.
+                night ? "max-sm:flex-col max-sm:items-stretch" : "sm:text-right")}>
+                {paying && (
+                  <p className="font-display text-3xl font-bold">
+                    {displayPrice(display, plan.priceMonthly)}
+                    <span className="ml-0.5 font-sans text-sm font-normal text-muted-foreground">/mo</span>
+                  </p>
                 )}
+                <div className="min-w-0">
+                  {status.map((line) => (
+                    <p key={line} className="break-words text-sm text-muted-foreground">
+                      {line}
+                    </p>
+                  ))}
+                  {paying && !display.local && plan.priceMonthly > 0 && (
+                    <p className="text-xs text-muted-foreground">Billed as {formatPrice(plan.priceMonthly)}</p>
+                  )}
+                </div>
               </div>
             )}
           </div>
 
           {night && (
-            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <ul className="mt-6 grid gap-x-6 gap-y-2.5 text-sm lg:grid-cols-2">
               {plan.features.map((f) => (
-                <li key={f} className="flex items-center gap-2">
-                  <Check aria-hidden className="h-4 w-4 shrink-0 text-primary" /> {f}
+                <li key={f} className="flex items-start gap-2">
+                  <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {f}
                 </li>
               ))}
             </ul>
@@ -134,7 +144,7 @@ export default async function BillingPage({
           )}
 
           {sub?.manageable || (billing.base.source === "prepaid" && prepaid) ? (
-            <div className="mt-6 space-y-4 border-t border-border pt-6">
+            <div className="mt-7 space-y-4">
               {sub?.manageable && <ManageBillingButton />}
               {billing.base.source === "prepaid" && prepaid && <ExtendButtons plan={prepaid.plan} display={display} />}
             </div>

@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import type { ToolId, ToolSettings } from "@/lib/editor/types";
 import { cn } from "@/lib/utils";
+import { COLORS, HIGHLIGHTS, Swatch } from "./controls";
 
 interface ToolDef {
   id: ToolId;
@@ -87,22 +88,6 @@ const GROUPS: { name: string; tools: ToolDef[] }[] = [
       { id: "field-dropdown", icon: ChevronDownSquare, label: "Dropdown" },
     ],
   },
-];
-
-const COLORS = [
-  { value: "#1e1b4b", name: "Navy" },
-  { value: "#dc2626", name: "Red" },
-  { value: "#ea580c", name: "Orange" },
-  { value: "#16a34a", name: "Green" },
-  { value: "#2563eb", name: "Blue" },
-  { value: "#7c3aed", name: "Violet" },
-];
-const HIGHLIGHTS = [
-  { value: "#fde047", name: "Yellow" },
-  { value: "#86efac", name: "Green" },
-  { value: "#93c5fd", name: "Blue" },
-  { value: "#fca5a5", name: "Red" },
-  { value: "#f0abfc", name: "Pink" },
 ];
 
 const NEEDS_COLOR: ToolId[] = [
@@ -174,9 +159,9 @@ export function Toolbar({
     <div className="scrollbar-none flex flex-col border-b border-border bg-card short:flex-row short:items-center short:gap-1.5 short:overflow-x-auto short:px-2 short:py-1 tall:flex-row tall:flex-wrap tall:items-center tall:gap-1.5 tall:px-3 tall:py-2">
       <div className="scrollbar-none flex items-center gap-1.5 overflow-x-auto px-2 py-1 short:contents tall:contents">
         {GROUPS.map((group, gi) => (
-          <div key={group.name} className="flex shrink-0 items-center">
-            {gi > 0 && <div className="mx-1.5 h-6 w-px bg-border" />}
-            <div className="flex items-center gap-0.5">
+          // Each set lies in its own tray.
+          <div key={group.name} className={cn("shrink-0", gi > 0 && "max-sm:ml-0.5")}>
+            <div className="flex items-center gap-0.5 rounded-[11px] bg-paper-100 p-0.5 shadow-[inset_0_1px_2px_rgb(36_34_28/0.09)]">
               {group.tools.map((t) => (
                 <button
                   key={t.id}
@@ -188,20 +173,19 @@ export function Toolbar({
                   aria-keyshortcuts={shortcuts ? t.key : undefined}
                   aria-pressed={tool === t.id}
                   className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-lg transition-colors xl:h-9 xl:w-9 pointer-coarse:h-11 pointer-coarse:w-11",
+                    "flex h-8 w-8 items-center justify-center rounded-[9px] transition-colors xl:w-9 pointer-coarse:h-11 pointer-coarse:w-11",
                     tool === t.id
-                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-                      : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                      ? "bg-primary text-primary-foreground shadow-[1px_2px_4px_rgb(30_41_150/0.4)]"
+                      : "text-foreground/75 hover:bg-white hover:text-foreground"
                   )}
                 >
-                  <t.icon className="h-4 w-4" />
+                  <t.icon className="h-[17px] w-[17px]" />
                 </button>
               ))}
             </div>
           </div>
         ))}
         <div className="flex shrink-0 items-center">
-          <div className="mx-1.5 h-6 w-px bg-border" />
           <button
             onClick={() => onShortcutsChange(!shortcuts)}
             title={shortcuts ? "Single-key shortcuts: on" : "Single-key shortcuts: off"}
@@ -223,33 +207,15 @@ export function Toolbar({
           <div className="mx-1.5 hidden h-6 w-px shrink-0 bg-border short:block tall:block" />
 
           {(showColor || showHighlight) && (
-            <div role="group" aria-label="Colour" className="flex shrink-0 items-center gap-1 rounded-lg border border-border px-1.5 py-1">
-              {(showHighlight ? HIGHLIGHTS : COLORS).map((c) => {
-                const active = showHighlight
-                  ? settings.highlightColor === c.value
-                  : settings.color === c.value;
-                return (
-                  <button
-                    key={c.value}
-                    onClick={() =>
-                      onSettingsChange(
-                        showHighlight
-                          ? { ...settings, highlightColor: c.value }
-                          : { ...settings, color: c.value }
-                      )
-                    }
-                    aria-label={c.name}
-                    aria-pressed={active}
-                    title={c.name}
-                    className={cn(
-                      // The colour itself is the information: high contrast keeps it.
-                      "h-6 w-6 shrink-0 rounded-full border border-black/10 forced-color-adjust-none pointer-coarse:h-8 pointer-coarse:w-8",
-                      active && "ring-2 ring-ring ring-offset-1"
-                    )}
-                    style={{ background: c.value }}
-                  />
-                );
-              })}
+            <div role="group" aria-label="Colour" className="flex shrink-0 items-center gap-2 px-1.5 py-1">
+              {(showHighlight ? HIGHLIGHTS : COLORS).map((c) => (
+                <Swatch
+                  key={c.value}
+                  color={c}
+                  active={(showHighlight ? settings.highlightColor : settings.color) === c.value}
+                  onClick={() => onSettingsChange(showHighlight ? { ...settings, highlightColor: c.value } : { ...settings, color: c.value })}
+                />
+              ))}
             </div>
           )}
 

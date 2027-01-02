@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { PLAN_LIST, formatBillingDate, formatPrice, isPaidPlan, prepaidPrice } from "@/lib/plans";
 import { displayPrice, type PriceDisplay } from "@/lib/currency";
 import { cardOffer, freeCardIncluded, planOnCards } from "@/lib/billing-ui";
@@ -143,36 +143,37 @@ export function PricingCards({
                           : `Upgrade to ${plan.name}`}
                   </Button>
                 )}
-                {/* Kept in every card (empty on Free) so the buttons line up.
-                    Where a card is too narrow for one line (phones, and the
-                    three columns) the label takes a line and the two options
-                    share the next, half each, rather than "1 year" wrapping alone. */}
-                <div className="mt-2 grid min-h-11 grid-cols-2 items-center gap-x-1 text-xs text-muted-foreground sm:flex sm:flex-wrap sm:justify-center lg:grid lg:min-h-[3.75rem]">
+                {/* The room is kept in every card (empty on Free) so the buttons line up. */}
+                <div className={cn("mt-4 text-sm", offer ? "min-h-[7.25rem]" : "lg:min-h-[7.25rem]")}>
                   {offer?.payOnce && (
                     <>
-                      <span className="col-span-2 whitespace-nowrap text-center">Pay once:</span>
-                      {([1, 12] as const).map((months) => {
-                        const req: CheckoutRequest = { plan: plan.id as "pro" | "team", mode: "once", months };
-                        return (
-                          <button
-                            key={months}
-                            type="button"
-                            disabled={loading !== null}
-                            onClick={() => choose(plan.id, req)}
-                            title={display && !display.local ? `Billed as ${formatPrice(prepaidPrice(req.plan, months))}` : undefined}
-                            className="inline-flex min-h-11 flex-wrap items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 font-medium text-foreground underline-offset-2 transition-colors hover:bg-accent hover:text-accent-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 sm:px-2"
-                          >
-                            {loading === loadingKey(req) && <Loader2 className="h-3 w-3 motion-safe:animate-spin" />}
-                            {months === 1 ? "1 month" : "1 year"} {displayPrice(display, prepaidPrice(req.plan, months))}
-                            {months === 12 && (
-                              <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                                2 months free
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                      {offer.payOnceNote && <span className="col-span-2 w-full text-center">{offer.payOnceNote}</span>}
+                      <p className="text-xs text-muted-foreground">Or pay once</p>
+                      <div className="mt-1 divide-y divide-border border-y border-border">
+                        {([1, 12] as const).map((months) => {
+                          const req: CheckoutRequest = { plan: plan.id as "pro" | "team", mode: "once", months };
+                          return (
+                            <button
+                              key={months}
+                              type="button"
+                              disabled={loading !== null}
+                              onClick={() => choose(plan.id, req)}
+                              title={display && !display.local ? `Billed as ${formatPrice(prepaidPrice(req.plan, months))}` : undefined}
+                              className="group/once flex min-h-11 w-full flex-wrap items-center gap-x-2 text-left font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                            >
+                              {months === 1 ? "1 month" : "1 year"}
+                              {months === 12 && (
+                                <span className="whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                                  2 months free
+                                </span>
+                              )}
+                              {loading === loadingKey(req) && <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" />}
+                              <span className="ml-auto whitespace-nowrap font-display text-base font-bold tabular-nums">{displayPrice(display, prepaidPrice(req.plan, months))}</span>
+                              <ArrowRight aria-hidden className="h-3.5 w-3.5 opacity-50 transition-transform duration-200 group-hover/once:translate-x-0.5 group-hover/once:opacity-100 motion-reduce:transform-none" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {offer.payOnceNote && <p className="mt-2 text-xs text-muted-foreground">{offer.payOnceNote}</p>}
                     </>
                   )}
                 </div>

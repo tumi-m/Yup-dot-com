@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Crown, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { drawCover, forgetCover, keptCover, MAX_COVER_BYTES, type Cover } from "@/lib/covers";
 import { pageCountToStore } from "@/lib/pdf/operations";
 import { formatBytes, formatDate, uuid } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,32 +31,85 @@ import { YourTools } from "@/components/YourTools";
 import { ContinueEditing } from "@/components/ContinueEditing";
 import { Morning } from "@/components/scene/Landscape";
 
+/** The part of the hills behind this page: its trees stand beside the cards, not behind the button. */
+const STRETCH = 250;
+
 const QUICK = ["merge-pdf", "compress-pdf", "pdf-to-word", "ocr-pdf", "protect-pdf", "chat-with-pdf", "split-pdf", "pdf-to-excel"];
 
 /** Where the writing on a drawn page stops: long and short lines, the same on server and client. */
 const LINES = ["w-full", "w-11/12", "w-full", "w-3/5", "w-full", "w-10/12"];
 
+/** The document's first page, once it is near the screen and has been drawn. */
+function useCover(doc: DocumentRecord, read: () => Promise<ArrayBuffer | null>) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [cover, setCover] = useState<Cover | null>(null);
+  const latest = useRef(read);
+  latest.current = read;
+  const { id, updated_at: updatedAt, size_bytes: size } = doc;
+  useEffect(() => {
+    const kept = keptCover(id, updatedAt);
+    if (kept) return setCover(kept);
+    const connection = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (size > MAX_COVER_BYTES || connection?.saveData || !ref.current) return;
+    let live = true;
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        near.disconnect();
+        void drawCover(id, () => latest.current(), () => live).then((drawn) => live && drawn && setCover(drawn));
+      },
+      { rootMargin: "200px" }
+    );
+    near.observe(ref.current);
+    return () => {
+      live = false;
+      near.disconnect();
+    };
+  }, [id, updatedAt, size]);
+  return { ref, cover };
+}
+
 /**
- * The document as a sheet of paper on its mat, its name typed at the top.
- * One sheet for one page, a second behind it for a few, a third for many.
- * On phones it stands small beside the name, so the list stays short.
+ * The document on its mat: its own first page, or until that is drawn (or
+ * when it can't be) a sheet with its name typed at the top. One sheet for
+ * one page, a second behind it for a few, a third for many. On phones it
+ * stands small beside the name, so the list stays short.
  */
-function Sheet({ name, pages }: { name: string; pages: number }) {
-  const paper = "absolute inset-x-0 top-0 h-52 rounded-t-md bg-white shadow-md shadow-indigo-900/15 transition-transform duration-slow ease-out motion-reduce:transform-none";
+function Sheet({ doc, read }: { doc: DocumentRecord; read: () => Promise<ArrayBuffer | null> }) {
+  const { ref, cover } = useCover(doc, read);
+  const pages = doc.page_count;
+  const paper =
+    "absolute inset-x-0 top-0 overflow-hidden rounded-[3px] bg-white shadow-[1px_1.5px_2px_rgb(23_32_110/0.2),5px_8px_14px_-3px_rgb(23_32_110/0.3)] transition-transform duration-slow ease-out motion-reduce:transform-none";
+  // As tall as its page is: a landscape page lies wide on the mat.
+  const wide = !!cover && cover.ratio > 1.1;
+  const shape = { aspectRatio: cover?.ratio ?? 595 / 842 };
   return (
-    <div aria-hidden className="relative w-24 shrink-0 overflow-hidden rounded-l-2xl bg-indigo-200 transition-colors duration-200 group-hover:bg-indigo-300 sm:h-40 sm:w-auto sm:rounded-l-none sm:rounded-t-2xl">
-      <div className="absolute inset-x-0 top-5 mx-auto w-14 sm:top-7 sm:w-36">
-        {pages > 9 && <div className={cn(paper, "rotate-[7deg] bg-stone-100 group-hover:rotate-[10deg]")} />}
-        {pages > 1 && <div className={cn(paper, "-rotate-[4deg] bg-stone-50 group-hover:-rotate-[6deg]")} />}
-        <div className={cn(paper, "p-2 group-hover:-translate-y-2 sm:p-3.5")}>
-          <p className="hidden break-words font-display sm:line-clamp-2 text-[0.8125rem] font-bold leading-[1.15] text-graphite-900">{name}</p>
-          <div className="space-y-1 sm:mt-2.5 sm:space-y-1.5">
-            {LINES.map((w, i) => (
-              <span key={i} className={cn("block h-[3px] rounded-full bg-graphite-200", w)} />
-            ))}
-          </div>
+    <div
+      ref={ref}
+      aria-hidden
+      className="relative w-24 shrink-0 overflow-hidden rounded-l-2xl bg-gradient-to-br from-indigo-200 to-[#B4C4FB] sm:h-44 sm:w-auto sm:rounded-l-none sm:rounded-t-2xl"
+    >
+      <div className={cn("absolute inset-x-0 top-5 mx-auto sm:top-6", wide ? "w-[4.5rem] sm:top-9 sm:w-48" : "w-14 sm:w-36")}>
+        {pages > 9 && <div style={shape} className={cn(paper, "rotate-[5deg] bg-stone-100 group-hover:rotate-[8deg]")} />}
+        {pages > 1 && <div style={shape} className={cn(paper, "-rotate-[3deg] bg-stone-50 group-hover:-rotate-[5deg]")} />}
+        <div style={shape} className={cn(paper, "group-hover:-translate-y-2")}>
+          {cover ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={cover.url} alt="" draggable={false} className="block h-full w-full motion-safe:animate-fade-in" />
+          ) : (
+            <div className="p-2 sm:p-3.5">
+              <p className="hidden break-words font-display sm:line-clamp-2 text-[0.8125rem] font-bold leading-[1.15] text-graphite-900">{doc.name}</p>
+              <div className="space-y-1 sm:mt-2.5 sm:space-y-1.5">
+                {LINES.map((w, i) => (
+                  <span key={i} className={cn("block h-[3px] rounded-full bg-graphite-200", w)} />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+      {/* The pages go down behind the card's edge: a white page doesn't run on into white. */}
+      <div className="pointer-events-none absolute inset-0 shadow-[inset_-9px_0_9px_-9px_rgb(23_32_110/0.35)] sm:shadow-[inset_0_-10px_10px_-9px_rgb(23_32_110/0.38)]" />
     </div>
   );
 }
@@ -101,6 +155,12 @@ export function DashboardClient({
   const focusAfterDelete = useRef<string | null>(null);
 
   const atLimit = maxDocuments !== -1 && docs.length >= maxDocuments;
+
+  /** A document's file, for its cover. */
+  async function readDocument(doc: DocumentRecord) {
+    const { data } = await supabase.storage.from("documents").download(doc.storage_path);
+    return data ? data.arrayBuffer() : null;
+  }
 
   async function handleFiles(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -166,6 +226,8 @@ export function DashboardClient({
         throw new Error(libraryError(uploadError));
       }
 
+      // Its cover from the file in hand, so it needn't be fetched again.
+      await drawCover(docId, async () => bytes);
       setDocs((prev) => [row as DocumentRecord, ...prev]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed.");
@@ -182,6 +244,7 @@ export function DashboardClient({
     setPendingDelete(null);
     const prev = docs;
     setDocs((d) => d.filter((x) => x.id !== doc.id));
+    forgetCover(doc.id);
     // The file goes first: the database refuses to delete a document whose
     // file is still stored, so files are never left behind.
     const { error: fileError } = await supabase.storage.from("documents").remove([doc.storage_path]);
@@ -220,11 +283,11 @@ export function DashboardClient({
         handleFiles(e.dataTransfer.files);
       }}
     >
-      <Morning hue="indigo" low className="h-[340px]" />
+      <Morning hue="indigo" low stretch={STRETCH} className="h-[420px] sm:h-[400px]" />
       <div className="container relative">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5 pt-8 sm:pt-12">
         <div>
-          <h1 className="font-display text-5xl font-bold leading-[1.02]">Your documents</h1>
+          <h1 className="font-display text-[2.5rem] font-bold leading-[1.02] sm:text-5xl">Your documents</h1>
           <div className="mt-3 flex items-center gap-3">
           <p className="text-sm font-medium text-muted-foreground">
             {/* Not "0 documents" when they couldn't be read. */}
@@ -242,7 +305,8 @@ export function DashboardClient({
         </div>
         <div className="flex items-center gap-2">
           {atLimit && (
-            <Button asChild variant="outline" className="h-12 rounded-full px-5">
+            // Full: making room comes first. The line beside the title says why.
+            <Button asChild size="lg" className="h-12 rounded-full px-6 font-semibold">
               <Link href="/settings/billing">
                 <Crown /> Upgrade
               </Link>
@@ -257,8 +321,8 @@ export function DashboardClient({
             aria-hidden
             onChange={(e) => handleFiles(e.target.files)}
           />
-          {docs.length > 0 && (
-            <Button size="lg" className="h-12 rounded-full px-6 font-semibold" onClick={() => fileInput.current?.click()} disabled={uploading || atLimit}>
+          {docs.length > 0 && !atLimit && (
+            <Button size="lg" className="h-12 rounded-full px-6 font-semibold" onClick={() => fileInput.current?.click()} disabled={uploading}>
               {uploading ? <Loader2 className="motion-safe:animate-spin" /> : <Upload />}
               Upload PDF
             </Button>
@@ -296,7 +360,7 @@ export function DashboardClient({
               className="paper-card group relative flex min-w-0 rounded-2xl sm:flex-col hover:-translate-y-0.5 motion-safe:animate-rise motion-reduce:transform-none"
               style={{ animationDelay: `${staggerDelay(i)}s` }}
             >
-              <Sheet name={doc.name} pages={doc.page_count} />
+              <Sheet doc={doc} read={() => readDocument(doc)} />
               <div className="flex min-w-0 flex-1 flex-col p-4 pt-3.5">
                 <h3 className="truncate font-semibold" title={doc.name}>
                   {doc.name}
@@ -334,7 +398,7 @@ export function DashboardClient({
               aria-hidden
               disabled={uploading}
               onClick={() => fileInput.current?.click()}
-              className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-foreground/20 text-sm font-medium text-muted-foreground transition-colors duration-200 hover:border-primary/60 hover:bg-indigo-50 hover:text-primary hover:duration-100 disabled:pointer-events-none max-sm:hidden"
+              className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-foreground/25 bg-background text-sm font-medium text-muted-foreground transition-colors duration-200 hover:border-primary/60 hover:bg-indigo-50 hover:text-primary hover:duration-100 disabled:pointer-events-none max-sm:hidden"
             >
               {uploading ? <Loader2 className="h-6 w-6 motion-safe:animate-spin" /> : <Plus className="h-6 w-6" />}
               Drop a PDF here
@@ -384,7 +448,7 @@ export function DashboardClient({
 
       <section className="mt-14">
         <h2 className="mb-4 font-display text-2xl font-bold">Tools</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {QUICK.map((slug) => {
             const tool = getTool(slug);
             if (!tool) return null;
@@ -392,9 +456,9 @@ export function DashboardClient({
               <Reveal key={slug}>
                 <Link
                   href={`/tools/${slug}`}
-                  className="paper-card flex min-h-14 items-center gap-3 rounded-xl p-3 hover:-translate-y-0.5 motion-reduce:transform-none"
+                  className="paper-card flex h-full min-h-14 items-center gap-2.5 rounded-xl p-2.5 hover:-translate-y-0.5 motion-reduce:transform-none"
                 >
-                  <span className={cn("flex h-9 w-9 items-center justify-center rounded-lg", tool.tint)}>
+                  <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", tool.tint)}>
                     <tool.icon className="h-4 w-4" />
                   </span>
                   <span className="text-sm font-medium">{tool.name}</span>

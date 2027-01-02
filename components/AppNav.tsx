@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { NavShell, type NavLink } from "@/components/MarketingNav";
+import { forgetCovers } from "@/lib/covers";
 import { planBadge } from "@/lib/billing-ui";
 import type { BillingSummary } from "@/lib/billing";
 import type { PlanId } from "@/lib/types";
@@ -27,7 +28,7 @@ function PlanBadge({ plan, billing, full = false }: { plan: PlanId; billing?: Bi
 
 function SignOut({ className }: { className?: string }) {
   return (
-    <form action="/auth/signout" method="post">
+    <form action="/auth/signout" method="post" onSubmit={forgetCovers}>
       <Button type="submit" variant="outline" size="sm" className={className}>
         Sign out
       </Button>

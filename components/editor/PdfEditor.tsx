@@ -20,6 +20,7 @@ import {
   ZoomOut,
   Maximize,
 } from "lucide-react";
+import { coverFrom } from "@/lib/covers";
 import { tryCreateClient } from "@/lib/supabase/client";
 import { getLocalDoc, saveLocalDoc, tryHandoff } from "@/lib/local-store";
 import { limitsFor, type Tier } from "@/lib/limits";
@@ -248,6 +249,8 @@ export function PdfEditor({
         }
         setLoaded(local);
         setNumPages(local.numPages);
+        // The dashboard shows it as it is now, however big the file.
+        if (source.kind === "cloud") void coverFrom(source.doc.id, local).catch(() => {});
         // A page operation moves to its page only now: the old document may not have it.
         const move = nextPage.current;
         nextPage.current = null;
@@ -1127,7 +1130,8 @@ export function PdfEditor({
       )}
 
       {!loadError && hasFields && (
-        <div className="shrink-0 border-b border-border bg-card px-3 pb-2 pt-0.5 text-sm">
+        // One slim line where it fits.
+        <div className="shrink-0 border-b border-border bg-background px-3 text-sm max-md:pb-2 md:flex md:items-center md:gap-2">
           <label className="flex cursor-pointer items-start gap-2.5 py-1.5 pointer-coarse:py-2.5">
             <input
               type="checkbox"
@@ -1139,7 +1143,7 @@ export function PdfEditor({
             Flatten form fields when saving or downloading
           </label>
           {/* Under the checkbox's text, on phones too: the warning matters most there. */}
-          <p id="flatten-on-save-hint" className="-mt-1 pl-[1.625rem] text-xs text-muted-foreground pointer-coarse:-mt-2">
+          <p id="flatten-on-save-hint" className="text-xs text-muted-foreground max-md:-mt-1 max-md:pl-[1.625rem] max-md:pointer-coarse:-mt-2">
             They become part of the page and can&apos;t be changed again.
           </p>
         </div>
@@ -1163,7 +1167,7 @@ export function PdfEditor({
           />
         )}
 
-        <main id="main" ref={canvasArea} className="relative min-w-0 flex-1 overflow-auto">
+        <main id="main" ref={canvasArea} className="desk relative min-w-0 flex-1 overflow-auto">
           {loadError ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center text-muted-foreground">
               <p>{loadError}</p>
@@ -1430,7 +1434,7 @@ export function PdfEditor({
         </DialogContent>
       </Dialog>
 
-      <ToastStack toasts={toasts} onDismiss={dismiss} onHold={hold} onRelease={release} />
+      <ToastStack className="bottom-[5.25rem] left-1/2 right-auto -translate-x-1/2 sm:bottom-[5.5rem] sm:right-auto md:left-[calc(50%-2.5rem)]" toasts={toasts} onDismiss={dismiss} onHold={hold} onRelease={release} />
 
       <UpgradeDialog
         open={upsellOpen}

@@ -8,7 +8,7 @@ export default function DashboardLoading() {
       <TopProgress />
       <NavSkeleton />
       <main id="main" aria-busy="true" className="relative -mt-[65px] pt-[65px]">
-        <Morning hue="indigo" low className="h-[340px]" />
+        <Morning hue="indigo" low stretch={250} className="h-[420px] sm:h-[400px]" />
         <div className="container relative pt-8 sm:pt-12">
         <div className="flex items-end justify-between gap-4">
           <div className="space-y-3">
